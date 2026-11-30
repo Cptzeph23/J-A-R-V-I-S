@@ -1,0 +1,75 @@
+{
+  "requests": 4476,
+  "requests_per_second": 74.4,
+  "server_errors": 0,
+  "overall_p95_ms": 301.2,
+  "per_endpoint": {
+    "create_transaction": {
+      "count": 440,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 62.1,
+      "p95_ms": 205.3,
+      "p99_ms": 334.0,
+      "max_ms": 461.6
+    },
+    "dashboard_spending_cold": {
+      "count": 684,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 102.4,
+      "p95_ms": 318.1,
+      "p99_ms": 414.6,
+      "max_ms": 547.8
+    },
+    "dashboard_summary_cached": {
+      "count": 495,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 86.9,
+      "p95_ms": 225.7,
+      "p99_ms": 362.0,
+      "max_ms": 535.3
+    },
+    "dashboard_summary_cold": {
+      "count": 1367,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 122.1,
+      "p95_ms": 365.1,
+      "p99_ms": 483.6,
+      "max_ms": 619.8
+    },
+    "health": {
+      "count": 215,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 9.8,
+      "p95_ms": 130.8,
+      "p99_ms": 219.1,
+      "max_ms": 261.9
+    },
+    "monthly_report": {
+      "count": 213,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 128.7,
+      "p95_ms": 317.9,
+      "p99_ms": 443.3,
+      "max_ms": 545.8
+    },
+    "transactions_page": {
+      "count": 1062,
+      "errors": 0,
+      "non_2xx": 0,
+      "p50_ms": 33.6,
+      "p95_ms": 177.1,
+      "p99_ms": 307.8,
+      "max_ms": 501.0
+    }
+  },
+  "config": {
+    "concurrency": 8,
+    "duration_s": 60
+  }
+}
