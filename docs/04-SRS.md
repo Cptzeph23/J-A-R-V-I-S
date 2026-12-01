@@ -56,7 +56,7 @@ Requirement IDs refer to `03-PRD.md`. Each SRS item has a verification method (V
 
 ## 4. Performance requirements
 
-NFR-PERF-001 measured with a defined workload (to be written in Phase 14: dataset size, concurrency, hardware). No latency claim is made until measured.
+NFR-PERF-001 is measured with the workload defined in `docs/PERFORMANCE.md` (50k transactions, 20k calls, 8 concurrent users, 2 vCPU). Result there: overall p95 under 500 ms. No claim is made beyond that workload.
 
 ## 5. Data requirements
 

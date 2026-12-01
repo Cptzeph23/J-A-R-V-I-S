@@ -7,6 +7,7 @@ export interface Calls {
   messages: unknown[];
   decisions: unknown[];
   connects: number;
+  social: string[];
 }
 
 const TOKENS = () => ({
@@ -51,9 +52,10 @@ const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 export async function mockApi(page: Page): Promise<Calls> {
-  const calls: Calls = { logins: [], messages: [], decisions: [], connects: 0 };
+  const calls: Calls = { logins: [], messages: [], decisions: [], connects: 0, social: [] };
   let decided = false;
   let sent = false;
+  let post: Record<string, unknown> | null = null;
 
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -96,6 +98,24 @@ export async function mockApi(page: Page): Promise<Calls> {
       calls.decisions.push(body);
       decided = true;
       return json(route, { ...APPROVAL, state: "approved" });
+    }
+    if (path === "/social/account") return json(route, { id: "s1", provider: "facebook", page_id: "p1", page_name: "Acme Page", status: "connected", connected_at: "2026-11-25T07:00:00Z", last_error: "" });
+    if (path === "/social/analytics") return json(route, { available: true, reason: null, window_days: 30, published_count: 0, measured_count: 0, totals: null, data_as_of: null, not_collected: ["reach", "impressions"] });
+    if (path === "/social/posts" && method === "GET") return json(route, { results: post ? [post] : [], next_cursor: null });
+    if (path === "/social/posts" && method === "POST") {
+      calls.social.push("create");
+      post = { id: "p0000000-0000-4000-8000-000000000001", page_id: "p1", page_name: "Acme Page", text: (body as { text: string }).text, link: "", content_sha256: "ab".repeat(32), state: "draft", source: "owner", tainted: false, approved_at: null, approval_expires_at: null, approved_via: "", queued_at: null, publish_attempts: 0, last_attempt_at: null, external_post_id: "", published_at: null, error_code: "", created_at: "2026-11-25T07:00:00Z", updated_at: "2026-11-25T07:00:00Z" };
+      return json(route, post, 201);
+    }
+    if (post && path.endsWith("/approve")) {
+      calls.social.push(`approve:${(body as { content_sha256: string }).content_sha256 === post.content_sha256 ? "hash-ok" : "hash-wrong"}`);
+      post = { ...post, state: "approved" };
+      return json(route, post);
+    }
+    if (post && path.endsWith("/publish")) {
+      calls.social.push(post.state === "approved" ? "publish" : "publish-without-approval");
+      post = { ...post, state: "published", external_post_id: "p1_1", published_at: "2026-11-25T07:05:00Z" };
+      return json(route, post, 202);
     }
     if (path === "/integrations" && method === "GET") return json(route, { results: [], next_cursor: null });
     if (path === "/integrations/connect") {

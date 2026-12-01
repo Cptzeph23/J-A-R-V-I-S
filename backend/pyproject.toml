@@ -1,0 +1,69 @@
+[project]
+name = "jarvis-backend"
+version = "0.1.0"
+description = "J.A.R.V.I.S personal AI assistant backend"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+testpaths = ["tests", "apps"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: requires real PostgreSQL and Redis",
+    "soak: concurrent duplicate-side-effect tests (real threads, real database)",
+]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/tests/*", "*/migrations/*", "config/asgi.py", "config/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "DJ", "RUF", "PT"]
+# RUF012: DRF/Django declare mutable class attributes (permission_classes = [...]) by design.
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S311", "S404", "S603"]
+"tests/**" = ["S101", "S105", "S106", "S311", "S404", "S603"]
+"config/settings/*.py" = ["F403", "F405"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict = true
+warn_unreachable = true
+exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "kombu.*", "drf_spectacular.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Celery's @shared_task is untyped; tasks stay typed internally.
+module = ["apps.*.tasks"]
+disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "apps.*.tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+disallow_any_generics = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.bandit]
+exclude_dirs = ["tests", "migrations"]

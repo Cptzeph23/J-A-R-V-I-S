@@ -76,7 +76,22 @@ def create_for_step(
         target_id=approval.pk,
         detail={"tool": step.tool_name, "tainted": tainted},
     )
+    _announce(approval)
     return approval
+
+
+def _announce(approval: Approval) -> None:
+    """Ask for the owner's attention. Imported here because the events app depends on this one."""
+    from apps.events.models import Source
+    from apps.events.services.ingest import safe_ingest
+
+    safe_ingest(
+        approval.owner_id,
+        Source.SYSTEM,
+        f"approval:{approval.pk}",
+        "approval.pending",
+        {"approval_id": str(approval.pk)},
+    )
 
 
 def _expire(approval: Approval, now: datetime) -> None:

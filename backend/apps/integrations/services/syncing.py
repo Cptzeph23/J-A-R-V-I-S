@@ -54,6 +54,7 @@ def settle_failure(integration: Integration, exc: ProviderError, now: datetime) 
             target_type="integration",
             target_id=integration.pk,
         )
+        _announce_reconnect(integration, now)
         return "reauth_required"
     if isinstance(exc, ProviderUnavailable):
         failures = integration.consecutive_failures + 1
@@ -79,4 +80,19 @@ def settle_success(integration: Integration, now: datetime, *, next_in_seconds: 
         last_error="",
         last_synced_at=now,
         next_sync_after=now + timedelta(seconds=next_in_seconds),
+    )
+
+
+def _announce_reconnect(integration: Integration, now: datetime) -> None:
+    """Tell the owner (at most once a day per integration) that it needs reconnecting. Imported
+    here because the events app depends on this one."""
+    from apps.events.models import Source
+    from apps.events.services.ingest import safe_ingest
+
+    safe_ingest(
+        integration.owner_id,
+        Source.SYSTEM,
+        f"reauth:{integration.pk}:{now:%Y-%m-%d}",
+        "integration.reauth_required",
+        {"integration_id": str(integration.pk), "kind": integration.kind},
     )

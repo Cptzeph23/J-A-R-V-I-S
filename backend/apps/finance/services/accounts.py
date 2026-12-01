@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import User
@@ -118,3 +119,31 @@ def update_account(
     except IntegrityError as exc:
         raise ConflictError("An account with this name already exists.") from exc
     return account
+
+
+MPESA_ACCOUNT_NAME = "M-Pesa"
+
+
+def mpesa_account(owner: User) -> FinancialAccount:
+    """The owner's M-Pesa account, created on first use. SMS-sourced transactions land here."""
+    existing = (
+        FinancialAccount.objects.for_owner(owner).filter(type="mpesa").order_by("created_at", "id")
+    ).first()
+    if existing is not None:
+        return existing
+    for name in (MPESA_ACCOUNT_NAME, f"{MPESA_ACCOUNT_NAME} (SMS)"):
+        try:
+            return create_account(owner, name=name, account_type="mpesa", currency="KES")
+        except ConflictError:
+            continue
+    raise ConflictError("Could not create an M-Pesa account.")  # pragma: no cover
+
+
+def record_reported_balance_if_newer(account: FinancialAccount, minor: int, at: datetime) -> bool:
+    """Store a balance the provider reported, unless a newer one is already stored."""
+    updated = (
+        FinancialAccount.objects.filter(pk=account.pk)
+        .filter(Q(reported_balance_at__isnull=True) | Q(reported_balance_at__lt=at))
+        .update(reported_balance_minor=minor, reported_balance_at=at)
+    )
+    return bool(updated)

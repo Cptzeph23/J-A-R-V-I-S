@@ -28,12 +28,12 @@ Acceptance: `pytest` green; `/health/live` and `/health/ready` tested; Money pro
 Users model (UUID), login/refresh/logout with rotation and reuse detection, device registry and revocation, rate limiting, audit app (append-only), owner-scoped base manager and permission class, TOTP hook (optional).
 Acceptance: SRS-SEC-01, 03, 04, 05 tests; two-owner IDOR test harness reusable by later phases.
 
-## Phase 3 - Finance core (7 d)
+## Phase 3 - Finance core (7 d) - COMPLETE, awaiting approval
 
 Models, accounts, categories, merchants, manual entry, CSV importer with fingerprint dedup and per-row validation, rules-based categorization, accounting policy (transfers), monthly report calculators, import batch reporting.
 Acceptance: SRS-FIN-01 to 05; scenarios 8, 9, 17 from master prompt; hypothesis tests on calculators.
 
-## Phase 4 - Phone activity ingest and dashboard API (6 d)
+## Phase 4 - Phone activity ingest and dashboard API (6 d) - COMPLETE, awaiting approval
 
 phonelog models, batch upload endpoints, financial SMS allowlist parser (M-Pesa templates gathered from your real messages with numbers redacted), collection settings and purge, dashboard selectors and endpoints (spending, calls, messages, email stub, activity), timezone-correct day boundaries, short Redis cache.
 Acceptance: SRS-PHN-01/02, SRS-DSH-01/02/03; dashboard totals equal fixture ground truth; query count and latency checked on seeded 12-month dataset.
@@ -78,7 +78,7 @@ Acceptance: scenario 2, 14 (client side); measured idle battery and network reco
 Push-to-talk STT, streamed TTS, interrupt, text-only mode, voice cannot approve.
 Acceptance: SRS voice rules; network failure recovery test.
 
-## Phase 13 - Social media, one platform (6 d)
+## Phase 13 - Social media, one platform (6 d) - built before Phases 11 and 12 (toolchain blocked), see ADR-017
 
 Official API review, then connect, draft, approve, publish, analytics for one platform.
 Acceptance: scenario 16; publishing only after approval; idempotent publish.

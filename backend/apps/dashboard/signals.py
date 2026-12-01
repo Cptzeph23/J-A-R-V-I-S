@@ -10,11 +10,23 @@ from typing import Any
 
 from django.db.models.signals import post_delete, post_save
 
+from apps.approvals.models import Approval
 from apps.common.datastamp import touch
 from apps.finance.models import AccountingPolicy, Category, FinancialAccount, Transaction
+from apps.notifications.models import Notification
 from apps.phonelog.models import CollectionSettings
+from apps.workflows.models import Workflow
 
-WATCHED = (Transaction, Category, FinancialAccount, AccountingPolicy, CollectionSettings)
+WATCHED = (
+    Transaction,
+    Category,
+    FinancialAccount,
+    AccountingPolicy,
+    CollectionSettings,
+    Approval,
+    Notification,
+    Workflow,
+)
 
 
 def _on_change(sender: Any, instance: Any, **kwargs: Any) -> None:

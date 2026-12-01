@@ -132,7 +132,7 @@ Money movement, autonomous publishing, autonomous email sending, unofficial or u
 
 See `00-discovery.md` sections 3 and 6.
 
-## 12. Success metrics (release thresholds to be fixed before Phase 14)
+## 12. Success metrics (release thresholds fixed in Phase 14: see docs/RELEASE_THRESHOLDS.md)
 
 | Metric | Target |
 |---|---|

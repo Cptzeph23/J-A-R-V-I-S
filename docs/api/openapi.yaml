@@ -1,0 +1,6074 @@
+openapi: 3.1.0
+info:
+  title: J.A.R.V.I.S API
+  version: 0.1.0
+  description: Personal AI assistant backend. See docs/06-api-contracts.md.
+paths:
+  /api/v1/advisor/anomalies:
+    get:
+      operationId: advisor_anomalies
+      description: Categories and purchases far above the owner's own history. Needs
+        at least three earlier months of data in a category.
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+        description: YYYY-MM
+      tags:
+      - advisor
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/advisor/recommendations:
+    get:
+      operationId: advisor_recommendations_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - advisor
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecommendationList'
+          description: ''
+  /api/v1/advisor/recommendations/{id}/accept:
+    post:
+      operationId: advisor_recommendations_accept
+      description: Records the decision and starts a 30 day measurement window. Nothing
+        is changed in your accounts; you make any real-world change yourself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - advisor
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/advisor/recommendations/{id}/reject:
+    post:
+      operationId: advisor_recommendations_reject
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - advisor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/advisor/recommendations/refresh:
+    post:
+      operationId: advisor_recommendations_refresh
+      description: 'Recompute recommendations from the recorded data. Safe to repeat:
+        open recommendations are updated, never duplicated, and rejected ones stay
+        hidden for 90 days.'
+      tags:
+      - advisor
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/advisor/recurring:
+    get:
+      operationId: advisor_recurring
+      description: Charges that repeat at a steady interval, with the evidence for
+        each. A pattern in recorded transactions, not knowledge of a contract.
+      tags:
+      - advisor
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/advisor/scenarios:
+    post:
+      operationId: advisor_scenarios_run
+      description: What-if arithmetic on the last complete months. Nothing is stored
+        and nothing in your accounts changes.
+      tags:
+      - advisor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/approvals:
+    get:
+      operationId: agent_approvals_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - approved
+          - cancelled
+          - consumed
+          - expired
+          - pending
+          - rejected
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApprovalList'
+          description: ''
+  /api/v1/agent/approvals/{id}:
+    get:
+      operationId: agent_approvals_get
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
+  /api/v1/agent/approvals/{id}/decision:
+    post:
+      operationId: agent_approvals_decide
+      description: Approve or reject exactly the action shown. Approving requires
+        echoing `payload_sha256` and a tap confirmation; a voice confirmation can
+        only reject. Repeating the same decision is safe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/conversations:
+    get:
+      operationId: agent_conversations_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversationList'
+          description: ''
+    post:
+      operationId: agent_conversations_create
+      description: Requires an Idempotency-Key header.
+      tags:
+      - agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConversationCreateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/conversations/{id}:
+    get:
+      operationId: agent_conversations_get
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/v1/agent/conversations/{id}/messages:
+    get:
+      operationId: agent_messages_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMessageList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    post:
+      operationId: agent_messages_create
+      description: Send a message and start an agent run. Returns 202 with the stored
+        message and the workflow to poll. Requires an Idempotency-Key header. One
+        run per conversation at a time (409 `workflow_active`).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/settings:
+    get:
+      operationId: agent_settings_get
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSettings'
+          description: ''
+    put:
+      operationId: agent_settings_put
+      description: Replace the set of tool permissions. Reads are granted by default;
+        `finance.write` must be granted explicitly and still needs per-action approval.
+      tags:
+      - agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgentSettingsRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSettings'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/workflows:
+    get:
+      operationId: agent_workflows_list
+      parameters:
+      - in: query
+        name: conversation
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowList'
+          description: ''
+  /api/v1/agent/workflows/{id}:
+    get:
+      operationId: agent_workflows_get
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDetail'
+          description: ''
+  /api/v1/agent/workflows/{id}/cancel:
+    post:
+      operationId: agent_workflows_cancel
+      description: Idempotent. An idle workflow is cancelled immediately; a running
+        one stops after its current step, which is still recorded.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/agent/workflows/{id}/stream:
+    get:
+      operationId: agent_workflows_stream
+      description: 'Server-sent events: `snapshot` (workflow with steps, pending approvals
+        and the answer) whenever something changes, `done` at a terminal state, `timeout`
+        after 55 seconds (reconnect to continue), `gone` if the workflow disappears.
+        Authenticate with the Authorization header, so use fetch rather than EventSource.
+        There is no token streaming: the model answers in one piece.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/login:
+    post:
+      operationId: auth_login
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout
+      description: Revokes the calling device's session.
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/refresh:
+    post:
+      operationId: auth_refresh
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/calendar/events:
+    get:
+      operationId: calendar_events_list
+      description: Synced events between two local dates, earliest first. Titles are
+        decrypted for the owner only. Mutations go through the agent and its approvals.
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: Inclusive.
+        required: true
+      tags:
+      - calendar
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventRange'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/calendar/summary:
+    get:
+      operationId: calendar_summary
+      description: Busy time, conflicts, free windows and the next event for a day
+        or a Monday-to-Sunday week, in the owner's time zone.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        description: Default today (local).
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+      tags:
+      - calendar
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/dashboard/activity:
+    get:
+      operationId: dashboard_activity
+      description: 'What needs attention: pending approvals, unread notifications
+        by priority and running tasks. Counts only.'
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/dashboard/calls:
+    get:
+      operationId: dashboard_calls
+      description: 'Calls received, missed, outgoing and rejected, plus talk time.
+        `available: false` until a phone collector has uploaded data.'
+      parameters:
+      - in: query
+        name: currency
+        schema:
+          type: string
+        description: Defaults to the profile's.
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: range
+        schema:
+          type: string
+          enum:
+          - custom
+          - month
+          - today
+          - week
+        description: Default today.
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: tz
+        schema:
+          type: string
+        description: IANA zone; defaults to the profile's.
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/dashboard/email:
+    get:
+      operationId: dashboard_email
+      description: Not available until a mailbox is connected (Phase 6).
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/dashboard/messages:
+    get:
+      operationId: dashboard_messages
+      description: SMS sent and received (counts only).
+      parameters:
+      - in: query
+        name: currency
+        schema:
+          type: string
+        description: Defaults to the profile's.
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: range
+        schema:
+          type: string
+          enum:
+          - custom
+          - month
+          - today
+          - week
+        description: Default today.
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: tz
+        schema:
+          type: string
+        description: IANA zone; defaults to the profile's.
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/dashboard/spending:
+    get:
+      operationId: dashboard_spending
+      description: Spend by merchant, category, account, day and hour. Every breakdown
+        sums to `total`; items without a merchant or category appear as explicit buckets.
+      parameters:
+      - in: query
+        name: currency
+        schema:
+          type: string
+        description: Defaults to the profile's.
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: range
+        schema:
+          type: string
+          enum:
+          - custom
+          - month
+          - today
+          - week
+        description: Default today.
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: tz
+        schema:
+          type: string
+        description: IANA zone; defaults to the profile's.
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/dashboard/summary:
+    get:
+      operationId: dashboard_summary
+      description: Every card in one response. Each card has `available`, `reason`,
+        `source` and `data_as_of`; a card that is not available carries no numbers.
+      parameters:
+      - in: query
+        name: currency
+        schema:
+          type: string
+        description: Defaults to the profile's.
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: range
+        schema:
+          type: string
+          enum:
+          - custom
+          - month
+          - today
+          - week
+        description: Default today.
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: Required when range=custom.
+      - in: query
+        name: tz
+        schema:
+          type: string
+        description: IANA zone; defaults to the profile's.
+      tags:
+      - dashboard
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/devices:
+    get:
+      operationId: devices_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: include_revoked
+        schema:
+          type: boolean
+        description: Include revoked devices.
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - devices
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeviceList'
+          description: ''
+  /api/v1/devices/{id}:
+    patch:
+      operationId: devices_update
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeviceUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeviceUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: devices_revoke
+      description: 'Revoke a device: its tokens stop working immediately. Idempotent.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - devices
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/devices/{id}/push-token:
+    post:
+      operationId: devices_push_token_register
+      description: Register the push token of this device. The token is stored encrypted
+        and is never returned. Registering the same token again is harmless.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: devices_push_token_remove
+      description: Stop push notifications to this device. Idempotent.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - devices
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/accounting-policy:
+    get:
+      operationId: finance_policy_retrieve
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+    put:
+      operationId: finance_policy_update
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+  /api/v1/finance/accounts:
+    get:
+      operationId: finance_accounts_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccountList'
+          description: ''
+    post:
+      operationId: finance_accounts_create
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/accounts/{id}:
+    get:
+      operationId: finance_accounts_retrieve
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: finance_accounts_update
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/budgets:
+    get:
+      operationId: finance_budgets_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBudgetList'
+          description: ''
+    post:
+      operationId: finance_budgets_create
+      description: A monthly limit for one category (and its sub-categories), or for
+        all spending when `category` is null. One budget per category.
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BudgetCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/budgets/{id}:
+    patch:
+      operationId: finance_budgets_update
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBudgetUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBudgetUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: finance_budgets_delete
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/budgets/status:
+    get:
+      operationId: finance_budgets_status
+      description: Spent, remaining, share used and (from day 7 of the current month)
+        a labelled pace projection for every budget.
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+        description: YYYY-MM
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/categories:
+    get:
+      operationId: finance_categories_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+    post:
+      operationId: finance_categories_create
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/categories/{id}:
+    patch:
+      operationId: finance_categories_update
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/category-rules:
+    get:
+      operationId: finance_rules_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRuleList'
+          description: ''
+    post:
+      operationId: finance_rules_create
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RuleCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/category-rules/{id}:
+    delete:
+      operationId: finance_rules_delete
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/imports:
+    get:
+      operationId: finance_imports_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedImportBatchList'
+          description: ''
+    post:
+      operationId: finance_imports_create
+      description: Upload a CSV. Duplicates are skipped, never double counted. With
+        policy=atomic any rejected row fails the whole batch (status 201, status=failed,
+        nothing stored); with policy=partial valid rows are stored and rejected rows
+        are listed in the report.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/imports/{id}:
+    get:
+      operationId: finance_imports_retrieve
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/merchants:
+    get:
+      operationId: finance_merchants_list
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMerchantList'
+          description: ''
+  /api/v1/finance/reports/monthly:
+    get:
+      operationId: finance_reports_monthly
+      parameters:
+      - in: query
+        name: currency
+        schema:
+          type: string
+        description: Defaults to the user's.
+      - in: query
+        name: month
+        schema:
+          type: string
+        description: YYYY-MM
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/transactions:
+    get:
+      operationId: finance_transactions_list
+      parameters:
+      - in: query
+        name: account
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: merchant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: uncategorized
+        schema:
+          type: boolean
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransactionList'
+          description: ''
+    post:
+      operationId: finance_transactions_create
+      description: 'Record one manual transaction. The Idempotency-Key makes a retry
+        after a lost response safe: the first response is replayed and no second row
+        is created.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransactionCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/finance/transactions/{id}:
+    get:
+      operationId: finance_transactions_retrieve
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    patch:
+      operationId: finance_transactions_update
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTransactionUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTransactionUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: finance_transactions_delete
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - finance
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/health/live:
+    get:
+      operationId: health_live
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Live'
+          description: ''
+  /api/v1/health/ready:
+    get:
+      operationId: health_ready
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+          description: ''
+  /api/v1/integrations:
+    get:
+      operationId: integrations_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIntegrationList'
+          description: ''
+  /api/v1/integrations/{id}:
+    get:
+      operationId: integrations_get
+      description: |-
+        Mixin for GenericAPIView subclasses: only the caller's rows are ever visible.
+
+        Put it before the DRF view class: `class V(OwnerScopedQuerysetMixin, ListAPIView)`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+          description: ''
+    delete:
+      operationId: integrations_disconnect
+      description: Revokes access at the provider (best effort), then always deletes
+        the stored tokens and cached mail. Safe to repeat.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/integrations/{id}/sync:
+    post:
+      operationId: integrations_sync
+      description: Ask for a sync now. At most one a minute.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/integrations/connect:
+    post:
+      operationId: integrations_connect
+      description: Returns the provider consent URL. Open it in a browser; the provider
+        then redirects to the callback. The link works once and expires after 10 minutes.
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConnectRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/integrations/oauth/callback:
+    get:
+      operationId: integrations_oauth_callback
+      description: |-
+        The provider redirects the browser here. No bearer token: the single-use state identifies
+        the owner. With OAUTH_POST_CONNECT_URL set the browser is sent back to the app.
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+      - in: query
+        name: error
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - integrations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '302':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/mail/messages:
+    get:
+      operationId: mail_messages_list
+      description: Synced mail metadata, newest first. Bodies are never stored; subjects
+        are decrypted for the owner only.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: important
+        schema:
+          type: boolean
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: needs_reply
+        schema:
+          type: boolean
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+      tags:
+      - mail
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMailMessageList'
+          description: ''
+  /api/v1/notification-preferences:
+    get:
+      operationId: notification_preferences_get
+      description: Per-category switch and minimum priority, and quiet hours in the
+        owner's local time. Critical notifications pass quiet hours only if the owner
+        allows it.
+      tags:
+      - notifications
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+    put:
+      operationId: notification_preferences_put
+      description: Replace what is sent; anything omitted stays as it was.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/notifications:
+    get:
+      operationId: notifications_list
+      description: Newest first. Each notification lists its per-device deliveries
+        and their status, including retries and why a delivery failed. Text is generic
+        by design.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+      tags:
+      - notifications
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/{id}/ack:
+    post:
+      operationId: notifications_ack
+      description: Mark read. Also records that the notification reached this device.
+        Idempotent.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/phone/calls/batch:
+    post:
+      operationId: phone_calls_batch
+      description: Upload call metadata (no numbers or names). Records already stored
+        for this device are counted as duplicates. Rejected with 409 while collection
+        is off or paused, and with 403 from a device that is not Android.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - phone
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/phone/collection-settings:
+    get:
+      operationId: phone_collection_settings_retrieve
+      tags:
+      - phone
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionSettings'
+          description: ''
+    put:
+      operationId: phone_collection_settings_update
+      description: 'Settings are per device. Collection is off until enabled, and
+        pausing takes effect on the server: uploads are refused with 409 while paused.'
+      tags:
+      - phone
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionSettingsUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CollectionSettingsUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionSettings'
+          description: ''
+  /api/v1/phone/messages/batch:
+    post:
+      operationId: phone_messages_batch
+      description: 'Upload SMS metadata: direction, time and length only. Message
+        text is never sent or stored by this endpoint.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - phone
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/phone/records:
+    delete:
+      operationId: phone_records_purge
+      description: Delete the caller's phone records. Transactions already created
+        from financial SMS are finance data and are not deleted.
+      parameters:
+      - in: query
+        name: all
+        schema:
+          type: boolean
+        description: '`true` deletes every phone record.'
+      - in: query
+        name: before
+        schema:
+          type: string
+          format: date-time
+        description: Delete records older than this instant (needs a UTC offset).
+          Exactly one of `before` or `all` is required.
+      - in: query
+        name: kinds
+        schema:
+          type: string
+        description: Comma list of calls, messages, sms.
+      tags:
+      - phone
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurgeResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/phone/sms/financial/batch:
+    post:
+      operationId: phone_sms_financial_batch
+      description: Upload SMS from financial senders. Only allowlisted senders are
+        parsed, only known M-PESA templates are accepted, and the text is never stored.
+        Parsed payments become unverified transactions until a statement import confirms
+        them.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - phone
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchEnvelopeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsBatchResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/account:
+    get:
+      operationId: social_account_get
+      description: The connected Facebook Page. 404 when none was ever connected.
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAccount'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+    delete:
+      operationId: social_account_disconnect
+      description: 'Deletes the stored Page token and cancels approved or queued posts.
+        The token cannot be revoked at Facebook from here: remove the app under Business
+        Integrations in your Facebook settings as well. Safe to repeat.'
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAccount'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/analytics:
+    get:
+      operationId: social_analytics
+      description: Reactions, comments and shares of recent published posts, each
+        with the time it was fetched. Reach and impressions are not collected.
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/social/analytics/refresh:
+    post:
+      operationId: social_analytics_refresh
+      description: Fetch fresh figures now for posts not refreshed in the last 6 hours.
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/social/connect:
+    post:
+      operationId: social_connect
+      description: Returns the Facebook consent URL. Works once and expires after
+        10 minutes.
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialConnectResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/connect/candidates:
+    get:
+      operationId: social_candidates
+      description: Pages offered by the last login, when it offered more than one.
+        Valid for 15 minutes.
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SocialCandidate'
+          description: ''
+  /api/v1/social/connect/select:
+    post:
+      operationId: social_select_page
+      tags:
+      - social
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialSelectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialSelectRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAccount'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/oauth/callback:
+    get:
+      operationId: social_oauth_callback
+      description: Facebook redirects the browser here. The single-use state identifies
+        the owner.
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+      - in: query
+        name: error
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - social
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '302':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts:
+    get:
+      operationId: social_posts_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSocialPostList'
+          description: ''
+    post:
+      operationId: social_posts_create
+      description: Creates a draft. Nothing is published until you approve and publish
+        it.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: '8-128 characters of [A-Za-z0-9._~-]. A retry with the same key
+          and body returns the first response with `Idempotent-Replay: true`.'
+        required: true
+      tags:
+      - social
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialPostCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialPostCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}:
+    get:
+      operationId: social_posts_get
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+    patch:
+      operationId: social_posts_update
+      description: Edit text or link. An approved or failed post returns to draft
+        and must be approved again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSocialPostUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSocialPostUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}/approve:
+    post:
+      operationId: social_posts_approve
+      description: 'Approve exactly the shown content: echo its `content_sha256` with
+        `confirmation: tap`. Approval lasts 24 hours and covers one publication.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialApproveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialApproveRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}/cancel:
+    post:
+      operationId: social_posts_cancel
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}/publish:
+    post:
+      operationId: social_posts_publish
+      description: 'Queue an approved post. Safe to repeat: a post is sent at most
+        once per approval. Poll the post for its outcome.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}/reconcile:
+    post:
+      operationId: social_posts_reconcile
+      description: 'For a post whose outcome is unknown: look for it on the Page.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/social/posts/{id}/resolve:
+    post:
+      operationId: social_posts_resolve
+      description: 'For a post whose outcome is unknown: say what you saw on your
+        Page.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - social
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialResolveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialResolveRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/webhooks/{provider}:
+    post:
+      operationId: webhooks_receive
+      description: Google Pub/Sub push for Gmail. A valid message is acknowledged
+        (204) whether it was new, a duplicate or about an unknown mailbox, so the
+        provider stops redelivering.
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: token
+        schema:
+          type: string
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        include_in_spend:
+          type: boolean
+          readOnly: true
+        reported_balance:
+          oneOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+          readOnly: true
+        reported_balance_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - currency
+      - id
+      - include_in_spend
+      - name
+      - reported_balance
+      - reported_balance_at
+      - type
+    AccountCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          default: other
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        include_in_spend:
+          type: boolean
+          default: true
+        reported_balance:
+          oneOf:
+          - $ref: '#/components/schemas/MoneyRequest'
+          - type: 'null'
+        reported_balance_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - currency
+      - name
+    AdjustmentKindEnum:
+      enum:
+      - add_expense
+      - cancel_recurring
+      - change_income
+      - reduce_category
+      type: string
+      description: |-
+        * `add_expense` - add_expense
+        * `cancel_recurring` - cancel_recurring
+        * `change_income` - change_income
+        * `reduce_category` - reduce_category
+    AdjustmentRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/AdjustmentKindEnum'
+        name:
+          type: string
+          default: ''
+          maxLength: 80
+        category_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        percent:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        amount_minor:
+          type:
+          - integer
+          - 'null'
+          maximum: 1000000000000
+          minimum: -1000000000000
+          format: int64
+      required:
+      - kind
+    AgentSettings:
+      type: object
+      properties:
+        granted_permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantedPermissionsEnum'
+      required:
+      - granted_permissions
+    AgentSettingsRequest:
+      type: object
+      properties:
+        granted_permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantedPermissionsEnum'
+      required:
+      - granted_permissions
+    AmountModeEnum:
+      enum:
+      - signed
+      - debit_credit
+      type: string
+      description: |-
+        * `signed` - signed
+        * `debit_credit` - debit_credit
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        workflow:
+          type: string
+          format: uuid
+          readOnly: true
+        tool_name:
+          type: string
+          readOnly: true
+        action_payload:
+          readOnly: true
+        payload_sha256:
+          type: string
+          readOnly: true
+        destination_summary:
+          type: string
+          readOnly: true
+        tainted:
+          type: boolean
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStateEnum'
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action_payload
+      - created_at
+      - decided_at
+      - destination_summary
+      - expires_at
+      - id
+      - payload_sha256
+      - state
+      - tainted
+      - tool_name
+      - workflow
+    ApprovalDecisionConfirmationEnum:
+      enum:
+      - tap
+      - voice
+      type: string
+      description: |-
+        * `tap` - tap
+        * `voice` - voice
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        payload_sha256:
+          type: string
+          minLength: 1
+          default: ''
+          pattern: ^[0-9a-fA-F]{64}$
+        confirmation:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalDecisionConfirmationEnum'
+          default: tap
+      required:
+      - decision
+    ApprovalStateEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - expired
+      - consumed
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `expired` - Expired
+        * `consumed` - Consumed
+        * `cancelled` - Cancelled
+    BatchEnvelopeRequest:
+      type: object
+      description: |-
+        Only checks the envelope; each record is validated on its own so one bad record does
+        not reject the batch.
+      properties:
+        records:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - records
+    BatchResult:
+      type: object
+      properties:
+        received:
+          type: integer
+        created:
+          type: integer
+        duplicates:
+          type: integer
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rejection'
+      required:
+      - created
+      - duplicates
+      - received
+      - rejected
+    BlankEnum:
+      enum:
+      - ''
+    Budget:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+        limit:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - limit
+    BudgetCreateRequest:
+      type: object
+      properties:
+        category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        limit_minor:
+          type: integer
+          maximum: 1000000000000000
+          minimum: 1
+          format: int64
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+      required:
+      - limit_minor
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        location:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        all_day:
+          type: boolean
+        timezone:
+          type: string
+        status:
+          type: string
+        blocks_time:
+          type: boolean
+        self_response:
+          type: string
+        is_organizer:
+          type: boolean
+        attendee_count:
+          type: integer
+        repeating:
+          type: boolean
+        version:
+          type: string
+      required:
+      - all_day
+      - attendee_count
+      - blocks_time
+      - ends_at
+      - id
+      - is_organizer
+      - location
+      - repeating
+      - self_response
+      - starts_at
+      - status
+      - timezone
+      - title
+      - version
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        parent:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+        essential:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - essential
+      - id
+      - name
+      - parent
+    CategoryCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        parent:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        essential:
+          type: boolean
+          default: false
+      required:
+      - name
+    CategoryEnum:
+      enum:
+      - mail
+      - calendar
+      - approvals
+      - system
+      type: string
+      description: |-
+        * `mail` - Mail
+        * `calendar` - Calendar
+        * `approvals` - Approvals
+        * `system` - System
+    CategoryPreference:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        enabled:
+          type: boolean
+        min_priority:
+          allOf:
+          - $ref: '#/components/schemas/NotificationPriorityEnum'
+          default: low
+      required:
+      - category
+      - enabled
+    CategoryPreferenceRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        enabled:
+          type: boolean
+        min_priority:
+          allOf:
+          - $ref: '#/components/schemas/NotificationPriorityEnum'
+          default: low
+      required:
+      - category
+      - enabled
+    CategorySourceEnum:
+      enum:
+      - none
+      - rule
+      - manual
+      - llm_suggested
+      type: string
+      description: |-
+        * `none` - Uncategorized
+        * `rule` - Rule
+        * `manual` - Manual
+        * `llm_suggested` - LLM suggestion (unconfirmed)
+    CollectionSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          readOnly: true
+        paused:
+          type: boolean
+          readOnly: true
+        retention_days:
+          type: integer
+          readOnly: true
+        last_upload_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        device_supported:
+          type: boolean
+          readOnly: true
+      required:
+      - device_supported
+      - enabled
+      - last_upload_at
+      - paused
+      - retention_days
+    CollectionSettingsUpdateRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        paused:
+          type: boolean
+        retention_days:
+          type: integer
+          maximum: 3650
+          minimum: 1
+    ConnectRequestKindEnum:
+      enum:
+      - mail
+      - calendar
+      type: string
+      description: |-
+        * `mail` - mail
+        * `calendar` - calendar
+    ConnectRequestProviderEnum:
+      enum:
+      - google
+      type: string
+      description: '* `google` - google'
+    ConnectRequestRequest:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/ConnectRequestProviderEnum'
+        kind:
+          $ref: '#/components/schemas/ConnectRequestKindEnum'
+      required:
+      - kind
+      - provider
+    ConnectResponse:
+      type: object
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+      required:
+      - authorization_url
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        archived_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - archived_at
+      - created_at
+      - id
+      - title
+      - updated_at
+    ConversationCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          default: ''
+          maxLength: 200
+    DateFormatEnum:
+      enum:
+      - '%Y-%m-%d'
+      - '%Y-%m-%d %H:%M'
+      - '%Y-%m-%d %H:%M:%S'
+      - '%Y/%m/%d'
+      - '%d-%m-%Y'
+      - '%d-%m-%Y %H:%M:%S'
+      - '%d.%m.%Y'
+      - '%d/%m/%Y'
+      - '%d/%m/%Y %H:%M'
+      - '%d/%m/%Y %H:%M:%S'
+      - '%m/%d/%Y'
+      type: string
+      description: |-
+        * `%Y-%m-%d` - %Y-%m-%d
+        * `%Y-%m-%d %H:%M` - %Y-%m-%d %H:%M
+        * `%Y-%m-%d %H:%M:%S` - %Y-%m-%d %H:%M:%S
+        * `%Y/%m/%d` - %Y/%m/%d
+        * `%d-%m-%Y` - %d-%m-%Y
+        * `%d-%m-%Y %H:%M:%S` - %d-%m-%Y %H:%M:%S
+        * `%d.%m.%Y` - %d.%m.%Y
+        * `%d/%m/%Y` - %d/%m/%Y
+        * `%d/%m/%Y %H:%M` - %d/%m/%Y %H:%M
+        * `%d/%m/%Y %H:%M:%S` - %d/%m/%Y %H:%M:%S
+        * `%m/%d/%Y` - %m/%d/%Y
+    DecisionEnum:
+      enum:
+      - approve
+      - reject
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
+    Delivery:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        device_id:
+          type: string
+          format: uuid
+          readOnly: true
+        device_name:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+        last_error:
+          type: string
+          readOnly: true
+        next_attempt_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        sent_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        acked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+      required:
+      - acked_at
+      - attempts
+      - device_id
+      - device_name
+      - id
+      - last_error
+      - next_attempt_at
+      - provider
+      - sent_at
+      - status
+    DeliveryStatusEnum:
+      enum:
+      - queued
+      - sent
+      - failed_retry
+      - failed_permanent
+      - delivered_ack
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `sent` - Sent
+        * `failed_retry` - Failed, will retry
+        * `failed_permanent` - Failed
+        * `delivered_ack` - Opened on device
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/PlatformEnum'
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        app_version:
+          type: string
+          readOnly: true
+        last_seen_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        revoked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_current:
+          type: boolean
+          readOnly: true
+        push_provider:
+          type: string
+          readOnly: true
+        push_enabled:
+          type: boolean
+          readOnly: true
+      required:
+      - app_version
+      - created_at
+      - id
+      - is_current
+      - last_seen_at
+      - name
+      - platform
+      - push_enabled
+      - push_provider
+      - revoked_at
+    DeviceInfoRequest:
+      type: object
+      description: Client-declared device details. Pass `id` to re-use an existing,
+        non-revoked device.
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        app_version:
+          type: string
+          default: ''
+          maxLength: 32
+      required:
+      - name
+      - platform
+    ErrorBody:
+      type: object
+      description: OpenAPI description of the envelope body.
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          oneOf:
+          - {}
+          - type: 'null'
+        request_id:
+          type:
+          - string
+          - 'null'
+      required:
+      - code
+      - details
+      - message
+      - request_id
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      required:
+      - error
+    EventRange:
+      type: object
+      properties:
+        available:
+          type: boolean
+        reason:
+          type:
+          - string
+          - 'null'
+        timezone:
+          type: string
+        data_as_of:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEvent'
+      required:
+      - available
+      - data_as_of
+      - events
+      - reason
+      - timezone
+    GrantedPermissionsEnum:
+      enum:
+      - calendar.read
+      - calendar.write
+      - dashboard.read
+      - finance.read
+      - finance.write
+      - mail.read
+      - social.read
+      - social.write
+      type: string
+      description: |-
+        * `calendar.read` - calendar.read
+        * `calendar.write` - calendar.write
+        * `dashboard.read` - dashboard.read
+        * `finance.read` - finance.read
+        * `finance.write` - finance.write
+        * `mail.read` - mail.read
+        * `social.read` - social.read
+        * `social.write` - social.write
+    ImportBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        account:
+          type: string
+          format: uuid
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ImportBatchSourceEnum'
+          readOnly: true
+        policy:
+          allOf:
+          - $ref: '#/components/schemas/PolicyEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ImportBatchStatusEnum'
+          readOnly: true
+        file_name:
+          type: string
+          readOnly: true
+        rows_total:
+          type: integer
+          readOnly: true
+        rows_imported:
+          type: integer
+          readOnly: true
+        rows_duplicate:
+          type: integer
+          readOnly: true
+        rows_rejected:
+          type: integer
+          readOnly: true
+        report:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account
+      - created_at
+      - file_name
+      - id
+      - policy
+      - report
+      - rows_duplicate
+      - rows_imported
+      - rows_rejected
+      - rows_total
+      - source
+      - status
+    ImportBatchSourceEnum:
+      enum:
+      - csv
+      - manual
+      type: string
+      description: |-
+        * `csv` - CSV
+        * `manual` - Manual
+    ImportBatchStatusEnum:
+      enum:
+      - completed
+      - completed_with_rejections
+      - failed
+      type: string
+      description: |-
+        * `completed` - Completed
+        * `completed_with_rejections` - Completed with rejections
+        * `failed` - Failed (nothing imported)
+    ImportUploadRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+        file:
+          type: string
+          format: binary
+        date_format:
+          allOf:
+          - $ref: '#/components/schemas/DateFormatEnum'
+          default: '%Y-%m-%d'
+        amount_mode:
+          allOf:
+          - $ref: '#/components/schemas/AmountModeEnum'
+          default: signed
+        policy:
+          allOf:
+          - $ref: '#/components/schemas/PolicyEnum'
+          default: partial
+        column_map: {}
+      required:
+      - account
+      - file
+    Integration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationProviderEnum'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationStatusEnum'
+          readOnly: true
+        external_account_id:
+          type: string
+          readOnly: true
+        granted_scopes:
+          readOnly: true
+        last_synced_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        next_sync_after:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        consecutive_failures:
+          type: integer
+          readOnly: true
+        last_error:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - consecutive_failures
+      - created_at
+      - external_account_id
+      - granted_scopes
+      - id
+      - kind
+      - last_error
+      - last_synced_at
+      - next_sync_after
+      - provider
+      - status
+    IntegrationKindEnum:
+      enum:
+      - mail
+      - calendar
+      type: string
+      description: |-
+        * `mail` - Mail
+        * `calendar` - Calendar
+    IntegrationProviderEnum:
+      enum:
+      - google
+      type: string
+      description: '* `google` - Google'
+    IntegrationStatusEnum:
+      enum:
+      - connected
+      - degraded
+      - reauth_required
+      - revoked
+      - error
+      type: string
+      description: |-
+        * `connected` - Connected
+        * `degraded` - Degraded
+        * `reauth_required` - Reconnect needed
+        * `revoked` - Disconnected
+        * `error` - Error
+    Live:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    LoginRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+        device:
+          $ref: '#/components/schemas/DeviceInfoRequest'
+      required:
+      - device
+      - email
+      - password
+    MailMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        labels:
+          readOnly: true
+        is_unread:
+          type: boolean
+          readOnly: true
+        is_important:
+          type: boolean
+          readOnly: true
+        needs_reply:
+          type: boolean
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        classification:
+          readOnly: true
+      required:
+      - category
+      - classification
+      - id
+      - is_important
+      - is_unread
+      - labels
+      - needs_reply
+      - received_at
+      - subject
+    MatchTypeEnum:
+      enum:
+      - contains
+      - exact
+      - starts_with
+      type: string
+      description: |-
+        * `contains` - Contains
+        * `exact` - Exact
+        * `starts_with` - Starts with
+    Merchant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        default_category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+      required:
+      - default_category
+      - id
+      - name
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        conversation:
+          type: string
+          format: uuid
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/MessageSourceEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MessageStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content
+      - conversation
+      - created_at
+      - id
+      - role
+      - source
+      - status
+    MessageCreateRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+        source:
+          allOf:
+          - $ref: '#/components/schemas/MessageCreateSourceEnum'
+          default: text
+      required:
+      - content
+    MessageCreateSourceEnum:
+      enum:
+      - text
+      - voice
+      type: string
+      description: |-
+        * `text` - text
+        * `voice` - voice
+    MessageSourceEnum:
+      enum:
+      - text
+      - voice
+      type: string
+      description: |-
+        * `text` - Text
+        * `voice` - Voice
+    MessageStatusEnum:
+      enum:
+      - complete
+      - failed
+      type: string
+      description: |-
+        * `complete` - Complete
+        * `failed` - Failed
+    Money:
+      type: object
+      properties:
+        amount_minor:
+          type: integer
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          format: int64
+        currency:
+          type: string
+          maxLength: 3
+          minLength: 3
+      required:
+      - amount_minor
+      - currency
+    MoneyRequest:
+      type: object
+      properties:
+        amount_minor:
+          type: integer
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          format: int64
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+      required:
+      - amount_minor
+      - currency
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/NotificationPriorityEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        data:
+          readOnly: true
+        group_count:
+          type: integer
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/NotificationStateEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        scheduled_for:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
+          readOnly: true
+      required:
+      - body
+      - category
+      - created_at
+      - data
+      - deliveries
+      - group_count
+      - id
+      - priority
+      - read_at
+      - reason
+      - scheduled_for
+      - state
+      - title
+    NotificationPriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - critical
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+        * `critical` - Critical
+    NotificationStateEnum:
+      enum:
+      - held
+      - ready
+      - dispatched
+      - suppressed
+      type: string
+      description: |-
+        * `held` - Held
+        * `ready` - Ready
+        * `dispatched` - Dispatched
+        * `suppressed` - Suppressed
+    OriginEnum:
+      enum:
+      - text
+      - voice
+      - system
+      type: string
+      description: |-
+        * `text` - Text
+        * `voice` - Voice
+        * `system` - System
+    OutcomeEnum:
+      enum:
+      - published
+      - not_published
+      type: string
+      description: |-
+        * `published` - published
+        * `not_published` - not_published
+    PaginatedAccountList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedApprovalList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedBudgetList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Budget'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedCategoryList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedConversationList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedDeviceList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Device'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedImportBatchList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportBatch'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedIntegrationList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Integration'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedMailMessageList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailMessage'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedMerchantList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Merchant'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedMessageList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedNotificationList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedRecommendationList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedRuleList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedSocialPostList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SocialPost'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedTransactionList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        next_cursor:
+          type: string
+          nullable: true
+    PaginatedWorkflowList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflow'
+        next_cursor:
+          type: string
+          nullable: true
+    PatchedAccountUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        include_in_spend:
+          type: boolean
+        reported_balance:
+          oneOf:
+          - $ref: '#/components/schemas/MoneyRequest'
+          - type: 'null'
+        reported_balance_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    PatchedBudgetUpdateRequest:
+      type: object
+      properties:
+        limit_minor:
+          type: integer
+          maximum: 1000000000000000
+          minimum: 1
+          format: int64
+    PatchedCategoryUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        parent:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        essential:
+          type: boolean
+    PatchedDeviceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    PatchedSocialPostUpdateRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        link:
+          type: string
+          maxLength: 500
+    PatchedTransactionUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 500
+        merchant:
+          type: string
+          maxLength: 200
+        category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        verification:
+          $ref: '#/components/schemas/VerificationEnum'
+    PlatformEnum:
+      enum:
+      - android
+      - ios
+      - web
+      - desktop
+      type: string
+      description: |-
+        * `android` - Android
+        * `ios` - iOS
+        * `web` - Web
+        * `desktop` - Desktop
+    Policy:
+      type: object
+      properties:
+        treat_transfers_as_spend:
+          type: boolean
+          readOnly: true
+      required:
+      - treat_transfers_as_spend
+    PolicyEnum:
+      enum:
+      - atomic
+      - partial
+      type: string
+      description: |-
+        * `atomic` - Atomic (any rejected row fails the batch)
+        * `partial` - Partial (import valid rows, report the rest)
+    PolicyUpdateRequest:
+      type: object
+      properties:
+        treat_transfers_as_spend:
+          type: boolean
+      required:
+      - treat_transfers_as_spend
+    Preferences:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryPreference'
+        quiet_hours:
+          $ref: '#/components/schemas/QuietHours'
+    PreferencesRequest:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryPreferenceRequest'
+        quiet_hours:
+          $ref: '#/components/schemas/QuietHoursRequest'
+    PurgeResult:
+      type: object
+      properties:
+        deleted:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - deleted
+    PushTokenProviderEnum:
+      enum:
+      - fcm
+      - apns
+      type: string
+      description: |-
+        * `fcm` - fcm
+        * `apns` - apns
+    PushTokenRequest:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/PushTokenProviderEnum'
+        token:
+          type: string
+          minLength: 20
+          maxLength: 4096
+      required:
+      - provider
+      - token
+    QuietHours:
+      type: object
+      properties:
+        start:
+          type:
+          - string
+          - 'null'
+          format: time
+        end:
+          type:
+          - string
+          - 'null'
+          format: time
+        critical_overrides_quiet:
+          type: boolean
+          default: false
+        timezone:
+          type: string
+          readOnly: true
+      required:
+      - end
+      - start
+      - timezone
+    QuietHoursRequest:
+      type: object
+      properties:
+        start:
+          type:
+          - string
+          - 'null'
+          format: time
+        end:
+          type:
+          - string
+          - 'null'
+          format: time
+        critical_overrides_quiet:
+          type: boolean
+          default: false
+      required:
+      - end
+      - start
+    Ready:
+      type: object
+      properties:
+        status:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - checks
+      - status
+    ReasonEnum:
+      enum:
+      - not_relevant
+      - already_handled
+      - disagree
+      - other
+      type: string
+      description: |-
+        * `not_relevant` - Not relevant to me
+        * `already_handled` - Already dealt with
+        * `disagree` - I disagree
+        * `other` - Other
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationStateEnum'
+          readOnly: true
+        estimated_monthly:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        payload:
+          readOnly: true
+        review_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          readOnly: true
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        reject_reason:
+          type: string
+          readOnly: true
+        outcome:
+          oneOf:
+          - {}
+          - type: 'null'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - decided_at
+      - estimated_monthly
+      - id
+      - kind
+      - outcome
+      - payload
+      - reject_reason
+      - review_on
+      - state
+      - summary
+      - title
+    RecommendationStateEnum:
+      enum:
+      - new
+      - accepted
+      - rejected
+      - expired
+      type: string
+      description: |-
+        * `new` - New
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `expired` - No longer applies
+    RefreshRequestRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+      required:
+      - refresh_token
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          default: other
+    Rejection:
+      type: object
+      properties:
+        index:
+          type: integer
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - errors
+      - index
+    RoleEnum:
+      enum:
+      - user
+      - assistant
+      - system_note
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - Assistant
+        * `system_note` - System Note
+    Rule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        match_type:
+          allOf:
+          - $ref: '#/components/schemas/MatchTypeEnum'
+          readOnly: true
+        pattern:
+          type: string
+          readOnly: true
+          description: Stored normalized (casefolded).
+        category:
+          type: string
+          format: uuid
+          readOnly: true
+        priority:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - match_type
+      - pattern
+      - priority
+    RuleCreateRequest:
+      type: object
+      properties:
+        match_type:
+          $ref: '#/components/schemas/MatchTypeEnum'
+        pattern:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category:
+          type: string
+          format: uuid
+        priority:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 100
+      required:
+      - category
+      - match_type
+      - pattern
+    ScenarioRequestRequest:
+      type: object
+      properties:
+        horizon_months:
+          type: integer
+          maximum: 60
+          minimum: 1
+          default: 12
+        adjustments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdjustmentRequest'
+          maxItems: 10
+          minItems: 1
+      required:
+      - adjustments
+    SmsBatchResult:
+      type: object
+      properties:
+        received:
+          type: integer
+        parsed:
+          type: integer
+        unparsed:
+          type: integer
+        rejected:
+          type: integer
+        duplicates:
+          type: integer
+        transactions_created:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmsOutcome'
+        invalid:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rejection'
+      required:
+      - duplicates
+      - invalid
+      - parsed
+      - received
+      - rejected
+      - results
+      - transactions_created
+      - unparsed
+    SmsOutcome:
+      type: object
+      properties:
+        source_record_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/SmsOutcomeStatusEnum'
+        template:
+          type: string
+        reason:
+          type: string
+      required:
+      - reason
+      - source_record_id
+      - status
+      - template
+    SmsOutcomeStatusEnum:
+      enum:
+      - parsed
+      - unparsed
+      - rejected
+      - duplicate
+      - invalid
+      type: string
+      description: |-
+        * `parsed` - parsed
+        * `unparsed` - unparsed
+        * `rejected` - rejected
+        * `duplicate` - duplicate
+        * `invalid` - invalid
+    SocialAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/SocialAccountProviderEnum'
+          readOnly: true
+        page_id:
+          type: string
+          readOnly: true
+        page_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SocialAccountStatusEnum'
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_error:
+          type: string
+          readOnly: true
+      required:
+      - connected_at
+      - id
+      - last_error
+      - page_id
+      - page_name
+      - provider
+      - status
+    SocialAccountProviderEnum:
+      enum:
+      - facebook
+      type: string
+      description: '* `facebook` - Facebook Page'
+    SocialAccountStatusEnum:
+      enum:
+      - connected
+      - reauth_required
+      - revoked
+      type: string
+      description: |-
+        * `connected` - Connected
+        * `reauth_required` - Reconnect needed
+        * `revoked` - Disconnected
+    SocialApproveConfirmationEnum:
+      enum:
+      - tap
+      type: string
+      description: '* `tap` - tap'
+    SocialApproveRequest:
+      type: object
+      properties:
+        content_sha256:
+          type: string
+          minLength: 64
+          maxLength: 64
+        confirmation:
+          $ref: '#/components/schemas/SocialApproveConfirmationEnum'
+      required:
+      - confirmation
+      - content_sha256
+    SocialCandidate:
+      type: object
+      properties:
+        page_id:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - page_id
+    SocialConnectResponse:
+      type: object
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+      required:
+      - authorization_url
+    SocialPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        page_id:
+          type: string
+          readOnly: true
+        page_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+        content_sha256:
+          type: string
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/SocialPostStateEnum'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SocialPostSourceEnum'
+          readOnly: true
+        tainted:
+          type: boolean
+          readOnly: true
+        approved_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        approval_expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        approved_via:
+          type: string
+          readOnly: true
+        queued_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        publish_attempts:
+          type: integer
+          readOnly: true
+        last_attempt_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        external_post_id:
+          type: string
+          readOnly: true
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - approval_expires_at
+      - approved_at
+      - approved_via
+      - content_sha256
+      - created_at
+      - error_code
+      - external_post_id
+      - id
+      - last_attempt_at
+      - link
+      - page_id
+      - page_name
+      - publish_attempts
+      - published_at
+      - queued_at
+      - source
+      - state
+      - tainted
+      - text
+      - updated_at
+    SocialPostCreateRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        link:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - text
+    SocialPostSourceEnum:
+      enum:
+      - owner
+      - assistant
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `assistant` - Assistant
+    SocialPostStateEnum:
+      enum:
+      - draft
+      - approved
+      - queued
+      - publishing
+      - published
+      - failed
+      - uncertain
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `approved` - Approved
+        * `queued` - Queued
+        * `publishing` - Publishing
+        * `published` - Published
+        * `failed` - Failed
+        * `uncertain` - Uncertain
+        * `cancelled` - Cancelled
+    SocialResolveRequest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+      required:
+      - outcome
+    SocialSelectRequest:
+      type: object
+      properties:
+        page_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - page_id
+    Step:
+      type: object
+      properties:
+        seq:
+          type: integer
+          readOnly: true
+        tool_name:
+          type: string
+          readOnly: true
+        args:
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowStepStateEnum'
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+      required:
+      - args
+      - error_code
+      - finished_at
+      - seq
+      - started_at
+      - state
+      - tool_name
+    TokenResponse:
+      type: object
+      properties:
+        token_type:
+          type: string
+          readOnly: true
+        access_token:
+          type: string
+        access_expires_at:
+          type: string
+          format: date-time
+        refresh_token:
+          type: string
+        refresh_expires_at:
+          type: string
+          format: date-time
+        device:
+          $ref: '#/components/schemas/Device'
+      required:
+      - access_expires_at
+      - access_token
+      - device
+      - refresh_expires_at
+      - refresh_token
+      - token_type
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        account:
+          type: string
+          format: uuid
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        posted_on:
+          type: string
+          format: date
+          readOnly: true
+        has_time:
+          type: boolean
+          readOnly: true
+        amount:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TransactionKindEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        merchant:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+        category_source:
+          allOf:
+          - $ref: '#/components/schemas/CategorySourceEnum'
+          readOnly: true
+        provider_ref:
+          type: string
+          readOnly: true
+        verification:
+          allOf:
+          - $ref: '#/components/schemas/VerificationEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account
+      - amount
+      - category
+      - category_source
+      - created_at
+      - description
+      - has_time
+      - id
+      - kind
+      - merchant
+      - posted_at
+      - posted_on
+      - provider_ref
+      - verification
+    TransactionCreateKindEnum:
+      enum:
+      - expense
+      - fee
+      - income
+      - refund
+      - transfer
+      type: string
+      description: |-
+        * `expense` - expense
+        * `fee` - fee
+        * `income` - income
+        * `refund` - refund
+        * `transfer` - transfer
+    TransactionCreateRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/MoneyRequest'
+        posted_at:
+          type: string
+          format: date-time
+        posted_on:
+          type: string
+          format: date
+        kind:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/TransactionCreateKindEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        merchant:
+          type: string
+          default: ''
+          maxLength: 200
+        category:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        provider_ref:
+          type: string
+          default: ''
+          maxLength: 64
+      required:
+      - account
+      - amount
+    TransactionKindEnum:
+      enum:
+      - income
+      - expense
+      - transfer_in
+      - transfer_out
+      - fee
+      - refund
+      type: string
+      description: |-
+        * `income` - Income
+        * `expense` - Expense
+        * `transfer_in` - Transfer in
+        * `transfer_out` - Transfer out
+        * `fee` - Fee
+        * `refund` - Refund
+    TypeEnum:
+      enum:
+      - mpesa
+      - bank
+      - cash
+      - card
+      - other
+      type: string
+      description: |-
+        * `mpesa` - M-Pesa
+        * `bank` - Bank
+        * `cash` - Cash
+        * `card` - Card
+        * `other` - Other
+    VerificationEnum:
+      enum:
+      - verified
+      - unverified
+      type: string
+      description: |-
+        * `verified` - Verified
+        * `unverified` - Unverified
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        conversation:
+          type: string
+          format: uuid
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowStateEnum'
+          readOnly: true
+          default: created
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/OriginEnum'
+          readOnly: true
+        tainted:
+          type: boolean
+          readOnly: true
+        goal:
+          type: string
+          readOnly: true
+        llm_turns:
+          type: integer
+          readOnly: true
+        tokens:
+          type: integer
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        answer_message_id:
+          type: string
+          format: uuid
+          readOnly: true
+        cancel_requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+      required:
+      - answer_message_id
+      - cancel_requested_at
+      - conversation
+      - created_at
+      - error_code
+      - error_message
+      - finished_at
+      - goal
+      - id
+      - llm_turns
+      - origin
+      - started_at
+      - state
+      - tainted
+      - tokens
+    WorkflowDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        conversation:
+          type: string
+          format: uuid
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowStateEnum'
+          readOnly: true
+          default: created
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/OriginEnum'
+          readOnly: true
+        tainted:
+          type: boolean
+          readOnly: true
+        goal:
+          type: string
+          readOnly: true
+        llm_turns:
+          type: integer
+          readOnly: true
+        tokens:
+          type: integer
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        answer_message_id:
+          type: string
+          format: uuid
+          readOnly: true
+        cancel_requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          readOnly: true
+      required:
+      - answer_message_id
+      - cancel_requested_at
+      - conversation
+      - created_at
+      - error_code
+      - error_message
+      - finished_at
+      - goal
+      - id
+      - llm_turns
+      - origin
+      - started_at
+      - state
+      - steps
+      - tainted
+      - tokens
+    WorkflowStateEnum:
+      enum:
+      - created
+      - planning
+      - awaiting_clarification
+      - awaiting_approval
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      - needs_review
+      type: string
+      description: |-
+        * `created` - created
+        * `planning` - planning
+        * `awaiting_clarification` - awaiting_clarification
+        * `awaiting_approval` - awaiting_approval
+        * `running` - running
+        * `succeeded` - succeeded
+        * `failed` - failed
+        * `cancelled` - cancelled
+        * `needs_review` - needs_review
+    WorkflowStepStateEnum:
+      enum:
+      - pending
+      - awaiting_approval
+      - running
+      - succeeded
+      - failed
+      - denied
+      - rejected
+      - expired
+      - cancelled
+      - skipped
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `awaiting_approval` - Awaiting Approval
+        * `running` - Running
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `denied` - Denied
+        * `rejected` - Rejected
+        * `expired` - Expired
+        * `cancelled` - Cancelled
+        * `skipped` - Skipped
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

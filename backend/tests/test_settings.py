@@ -7,6 +7,7 @@ from pathlib import Path
 from django.conf import settings
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+PROD_KEYS = "k1:" + "A" * 43
 
 PROBE = (
     "import json, django.conf as c; "
@@ -21,7 +22,9 @@ def run_prod(
     extra_env: dict[str, str], drop: tuple[str, ...] = ()
 ) -> subprocess.CompletedProcess[str]:
     env = {k: v for k, v in os.environ.items() if k not in drop}
-    env.update({"DJANGO_SETTINGS_MODULE": "config.settings.prod"})
+    env.update(
+        {"DJANGO_SETTINGS_MODULE": "config.settings.prod", "FIELD_ENCRYPTION_KEYS": PROD_KEYS}
+    )
     env.update(extra_env)
     return subprocess.run(
         [sys.executable, "-c", PROBE],
@@ -67,3 +70,26 @@ def test_prod_requires_secret_key():
     result = run_prod({"ALLOWED_HOSTS": "example.com"}, drop=("DJANGO_SECRET_KEY",))
     assert result.returncode != 0
     assert "DJANGO_SECRET_KEY" in result.stderr
+
+
+def test_prod_rejects_a_short_jwt_signing_key():
+    result = run_prod(
+        {"DJANGO_SECRET_KEY": "x" * 60, "ALLOWED_HOSTS": "example.com", "JWT_SIGNING_KEY": "short"}
+    )
+    assert result.returncode != 0
+    assert "JWT_SIGNING_KEY" in result.stderr
+
+
+def test_prod_accepts_a_separate_long_jwt_signing_key():
+    result = run_prod(
+        {"DJANGO_SECRET_KEY": "x" * 60, "ALLOWED_HOSTS": "example.com", "JWT_SIGNING_KEY": "k" * 48}
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_prod_refuses_to_start_without_field_encryption_keys():
+    result = run_prod(
+        {"DJANGO_SECRET_KEY": "x" * 60, "ALLOWED_HOSTS": "example.com", "FIELD_ENCRYPTION_KEYS": ""}
+    )
+    assert result.returncode != 0
+    assert "FIELD_ENCRYPTION_KEYS" in result.stderr

@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 
 import structlog
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import NotFound
 
@@ -201,24 +201,34 @@ def create_from_approval(
         raise ContentChangedError("The connected Page changed after you approved this.")
     clean, url = content.clean_text(text), content.clean_link(link)
     digest = content.content_hash(account.page_id, clean, url)
-    post = SocialPost.objects.create(
-        owner=owner,
-        account=account,
-        page_id=account.page_id,
-        page_name=account.page_name,
-        text=clean,
-        link=url,
-        content_sha256=digest,
-        source=PostSource.ASSISTANT,
-        tainted=bool(approval and approval.tainted),
-        request_key=request_key,
-        state=PostState.APPROVED,
-        approved_at=moment,
-        approved_sha256=digest,
-        approval_expires_at=moment + timedelta(seconds=settings.SOCIAL_APPROVAL_TTL_SECONDS),
-        approved_via="assistant_approval",
-        approval=approval,
-    )
+    try:
+        with transaction.atomic():
+            post = SocialPost.objects.create(
+                owner=owner,
+                account=account,
+                page_id=account.page_id,
+                page_name=account.page_name,
+                text=clean,
+                link=url,
+                content_sha256=digest,
+                source=PostSource.ASSISTANT,
+                tainted=bool(approval and approval.tainted),
+                request_key=request_key,
+                state=PostState.APPROVED,
+                approved_at=moment,
+                approved_sha256=digest,
+                approval_expires_at=moment
+                + timedelta(seconds=settings.SOCIAL_APPROVAL_TTL_SECONDS),
+                approved_via="assistant_approval",
+                approval=approval,
+            )
+    except IntegrityError:
+        # A concurrent replay of the same step won the unique (owner, request_key) race; it
+        # records and queues the post, so this call returns it and does nothing more.
+        winner = SocialPost.objects.for_owner(owner).filter(request_key=request_key).first()
+        if winner is None:
+            raise
+        return winner
     record(
         "social.post_created",
         owner_id=owner.pk,

@@ -48,6 +48,8 @@ class TestList:
             "revoked_at",
             "created_at",
             "is_current",
+            "push_provider",
+            "push_enabled",
         }
 
     def test_cursor_pagination_covers_every_device_once(self, owner_a, client_a):

@@ -1,4 +1,4 @@
-
+"""Test-only URLconf exposing views that raise each error type."""
 
 from __future__ import annotations
 
@@ -48,6 +48,8 @@ class DefaultDeniedView(APIView):
 
 
 class ForbiddenView(APIView):
+    # No authenticators, so DRF reports 403 (with authenticators an anonymous caller gets 401).
+    authentication_classes: list[type] = []
     permission_classes = [DenyAll]
 
     def get(self, request: Request) -> Response:

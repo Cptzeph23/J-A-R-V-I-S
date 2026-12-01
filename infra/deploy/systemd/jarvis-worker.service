@@ -1,0 +1,35 @@
+[Unit]
+Description=J.A.R.V.I.S Celery worker
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jarvis
+Group=jarvis
+WorkingDirectory=/srv/jarvis/current/backend
+EnvironmentFile=/srv/jarvis/shared/jarvis.env
+ExecStart=/srv/jarvis/current/venv/bin/celery -A config worker --loglevel=INFO --concurrency=2 --max-tasks-per-child=500
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=70
+KillSignal=SIGTERM
+
+# Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

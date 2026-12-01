@@ -1202,6 +1202,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The connected Facebook Page. 404 when none was ever connected. */
+        get: operations["social_account_get"];
+        put?: never;
+        post?: never;
+        /** @description Deletes the stored Page token and cancels approved or queued posts. The token cannot be revoked at Facebook from here: remove the app under Business Integrations in your Facebook settings as well. Safe to repeat. */
+        delete: operations["social_account_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reactions, comments and shares of recent published posts, each with the time it was fetched. Reach and impressions are not collected. */
+        get: operations["social_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/analytics/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Fetch fresh figures now for posts not refreshed in the last 6 hours. */
+        post: operations["social_analytics_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Returns the Facebook consent URL. Works once and expires after 10 minutes. */
+        post: operations["social_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/connect/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pages offered by the last login, when it offered more than one. Valid for 15 minutes. */
+        get: operations["social_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/connect/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["social_select_page"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Facebook redirects the browser here. The single-use state identifies the owner. */
+        get: operations["social_oauth_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["social_posts_list"];
+        put?: never;
+        /** @description Creates a draft. Nothing is published until you approve and publish it. */
+        post: operations["social_posts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["social_posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Edit text or link. An approved or failed post returns to draft and must be approved again. */
+        patch: operations["social_posts_update"];
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Approve exactly the shown content: echo its `content_sha256` with `confirmation: tap`. Approval lasts 24 hours and covers one publication. */
+        post: operations["social_posts_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["social_posts_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Queue an approved post. Safe to repeat: a post is sent at most once per approval. Poll the post for its outcome. */
+        post: operations["social_posts_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For a post whose outcome is unknown: look for it on the Page. */
+        post: operations["social_posts_reconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For a post whose outcome is unknown: say what you saw on your Page. */
+        post: operations["social_posts_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/{provider}": {
         parameters: {
             query?: never;
@@ -1296,12 +1533,18 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `tap` - tap
+         *     * `voice` - voice
+         * @enum {string}
+         */
+        ApprovalDecisionConfirmationEnum: "tap" | "voice";
         ApprovalDecisionRequest: {
             decision: components["schemas"]["DecisionEnum"];
             /** @default  */
             payload_sha256: string;
             /** @default tap */
-            confirmation: components["schemas"]["ConfirmationEnum"];
+            confirmation: components["schemas"]["ApprovalDecisionConfirmationEnum"];
         };
         /**
          * @description * `pending` - Pending
@@ -1423,12 +1666,6 @@ export interface components {
             paused?: boolean;
             retention_days?: number;
         };
-        /**
-         * @description * `tap` - tap
-         *     * `voice` - voice
-         * @enum {string}
-         */
-        ConfirmationEnum: "tap" | "voice";
         /**
          * @description * `mail` - mail
          *     * `calendar` - calendar
@@ -1560,9 +1797,11 @@ export interface components {
          *     * `finance.read` - finance.read
          *     * `finance.write` - finance.write
          *     * `mail.read` - mail.read
+         *     * `social.read` - social.read
+         *     * `social.write` - social.write
          * @enum {string}
          */
-        GrantedPermissionsEnum: "calendar.read" | "calendar.write" | "dashboard.read" | "finance.read" | "finance.write" | "mail.read";
+        GrantedPermissionsEnum: "calendar.read" | "calendar.write" | "dashboard.read" | "finance.read" | "finance.write" | "mail.read" | "social.read" | "social.write";
         ImportBatch: {
             /** Format: uuid */
             readonly id: string;
@@ -1766,6 +2005,12 @@ export interface components {
          * @enum {string}
          */
         OriginEnum: "text" | "voice" | "system";
+        /**
+         * @description * `published` - published
+         *     * `not_published` - not_published
+         * @enum {string}
+         */
+        OutcomeEnum: "published" | "not_published";
         PaginatedAccountList: {
             results: components["schemas"]["Account"][];
             next_cursor: string | null;
@@ -1822,6 +2067,10 @@ export interface components {
             results: components["schemas"]["Rule"][];
             next_cursor: string | null;
         };
+        PaginatedSocialPostList: {
+            results: components["schemas"]["SocialPost"][];
+            next_cursor: string | null;
+        };
         PaginatedTransactionList: {
             results: components["schemas"]["Transaction"][];
             next_cursor: string | null;
@@ -1850,6 +2099,10 @@ export interface components {
         };
         PatchedDeviceUpdateRequest: {
             name?: string;
+        };
+        PatchedSocialPostUpdateRequest: {
+            text?: string;
+            link?: string;
         };
         PatchedTransactionUpdateRequest: {
             description?: string;
@@ -2028,6 +2281,105 @@ export interface components {
          * @enum {string}
          */
         SmsOutcomeStatusEnum: "parsed" | "unparsed" | "rejected" | "duplicate" | "invalid";
+        SocialAccount: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly provider: components["schemas"]["SocialAccountProviderEnum"];
+            readonly page_id: string;
+            readonly page_name: string;
+            readonly status: components["schemas"]["SocialAccountStatusEnum"];
+            /** Format: date-time */
+            readonly connected_at: string;
+            readonly last_error: string;
+        };
+        /**
+         * @description * `facebook` - Facebook Page
+         * @enum {string}
+         */
+        SocialAccountProviderEnum: "facebook";
+        /**
+         * @description * `connected` - Connected
+         *     * `reauth_required` - Reconnect needed
+         *     * `revoked` - Disconnected
+         * @enum {string}
+         */
+        SocialAccountStatusEnum: "connected" | "reauth_required" | "revoked";
+        /**
+         * @description * `tap` - tap
+         * @enum {string}
+         */
+        SocialApproveConfirmationEnum: "tap";
+        SocialApproveRequest: {
+            content_sha256: string;
+            confirmation: components["schemas"]["SocialApproveConfirmationEnum"];
+        };
+        SocialCandidate: {
+            page_id: string;
+            name: string;
+        };
+        SocialConnectResponse: {
+            /** Format: uri */
+            authorization_url: string;
+        };
+        SocialPost: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly page_id: string;
+            readonly page_name: string;
+            readonly text: string;
+            readonly link: string;
+            readonly content_sha256: string;
+            readonly state: components["schemas"]["SocialPostStateEnum"];
+            readonly source: components["schemas"]["SocialPostSourceEnum"];
+            readonly tainted: boolean;
+            /** Format: date-time */
+            readonly approved_at: string | null;
+            /** Format: date-time */
+            readonly approval_expires_at: string | null;
+            readonly approved_via: string;
+            /** Format: date-time */
+            readonly queued_at: string | null;
+            readonly publish_attempts: number;
+            /** Format: date-time */
+            readonly last_attempt_at: string | null;
+            readonly external_post_id: string;
+            /** Format: date-time */
+            readonly published_at: string | null;
+            readonly error_code: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        SocialPostCreateRequest: {
+            text: string;
+            /** @default  */
+            link: string;
+        };
+        /**
+         * @description * `owner` - Owner
+         *     * `assistant` - Assistant
+         * @enum {string}
+         */
+        SocialPostSourceEnum: "owner" | "assistant";
+        /**
+         * @description * `draft` - Draft
+         *     * `approved` - Approved
+         *     * `queued` - Queued
+         *     * `publishing` - Publishing
+         *     * `published` - Published
+         *     * `failed` - Failed
+         *     * `uncertain` - Uncertain
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        SocialPostStateEnum: "draft" | "approved" | "queued" | "publishing" | "published" | "failed" | "uncertain" | "cancelled";
+        SocialResolveRequest: {
+            outcome: components["schemas"]["OutcomeEnum"];
+        };
+        SocialSelectRequest: {
+            page_id: string;
+        };
         Step: {
             readonly seq: number;
             readonly tool_name: string;
@@ -4804,6 +5156,612 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccount"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_account_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccount"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_analytics: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    social_analytics_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    social_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialConnectResponse"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialCandidate"][];
+                };
+            };
+        };
+    };
+    social_select_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialSelectRequest"];
+                "multipart/form-data": components["schemas"]["SocialSelectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccount"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_oauth_callback: {
+        parameters: {
+            query?: {
+                code?: string;
+                error?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description No response body */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSocialPostList"];
+                };
+            };
+        };
+    };
+    social_posts_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 8-128 characters of [A-Za-z0-9._~-]. A retry with the same key and body returns the first response with `Idempotent-Replay: true`. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialPostCreateRequest"];
+                "multipart/form-data": components["schemas"]["SocialPostCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+        };
+    };
+    social_posts_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSocialPostUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSocialPostUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialApproveRequest"];
+                "multipart/form-data": components["schemas"]["SocialApproveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    social_posts_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialResolveRequest"];
+                "multipart/form-data": components["schemas"]["SocialResolveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

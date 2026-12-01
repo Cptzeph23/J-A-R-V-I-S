@@ -12,6 +12,7 @@ from apps.accounts.models import User
 from apps.audit.recorder import record
 from apps.common.errors import ConflictError
 
+from ..categorization import Rule
 from ..domain import normalize_merchant_name, normalize_text
 from ..models import AccountingPolicy, Category, CategoryRule, Merchant
 from .lookups import resolve_owned
@@ -169,6 +170,13 @@ def ensure_merchants(owner: User, names: Iterable[str]) -> dict[str, Merchant]:
             for m in Merchant.objects.for_owner(owner).filter(normalized_name__in=list(display))
         }
     return found
+
+
+def load_rules(owner: User) -> list[Rule]:
+    return [
+        Rule(r.match_type, r.pattern, r.category_id, r.priority)
+        for r in CategoryRule.objects.for_owner(owner)
+    ]
 
 
 def get_policy(owner: User) -> AccountingPolicy:

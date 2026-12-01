@@ -67,3 +67,22 @@ test("signing out returns to the login page and clears the session", async ({ pa
   await expect(page.getByRole("form", { name: "Sign in" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("jarvis.refresh"))).toBeNull();
 });
+
+test("a post is only published after it is approved, and approval echoes the shown hash", async ({ page }) => {
+  const calls = await mockApi(page);
+  await signIn(page);
+  await page.getByRole("link", { name: "Social" }).click();
+  await expect(page.getByRole("heading", { name: "Social" })).toBeVisible();
+  await page.getByLabel("Text").fill("We open on Monday");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft - not approved")).toBeVisible();
+  expect(calls.social).toEqual(["create"]);
+
+  await page.getByRole("button", { name: "Approve this exact text" }).click();
+  await expect(page.getByText("Approved - not yet published")).toBeVisible();
+  expect(calls.social).toEqual(["create", "approve:hash-ok"]);
+
+  await page.getByRole("button", { name: "Publish to Acme Page" }).click();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+  expect(calls.social).toEqual(["create", "approve:hash-ok", "publish"]);
+});

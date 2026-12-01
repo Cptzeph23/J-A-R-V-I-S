@@ -30,7 +30,13 @@ from ..base import (
 )
 
 ALLOWED_HOSTS = frozenset(
-    {"accounts.google.com", "oauth2.googleapis.com", "gmail.googleapis.com", "www.googleapis.com"}
+    {
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "gmail.googleapis.com",
+        "www.googleapis.com",
+        "fcm.googleapis.com",
+    }
 )
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 TIMEOUT_SECONDS = 20
@@ -63,6 +69,7 @@ def call(
     json_body: dict[str, Any] | None = None,
     extra_headers: dict[str, str] | None = None,
     opener: Opener | None = None,
+    error_mapper: Callable[[int, str, str], ProviderError] | None = None,
 ) -> dict[str, Any]:
     """Returns the decoded JSON object ({} for an empty body). Raises ProviderError subclasses."""
     check_url(url)
@@ -83,7 +90,8 @@ def call(
         with response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        raise _map_status(exc.code, exc.headers.get("Retry-After", ""), _error_name(exc)) from None
+        mapper = error_mapper or _map_status
+        raise mapper(exc.code, exc.headers.get("Retry-After", ""), _error_name(exc)) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise ProviderUnavailable("network failure") from None
     if len(raw) > MAX_RESPONSE_BYTES:
@@ -105,6 +113,8 @@ def _error_name(exc: urllib.error.HTTPError) -> str:
     except (ValueError, OSError):
         return ""
     value = body.get("error") if isinstance(body, dict) else ""
+    if isinstance(value, dict):  # Google's newer APIs nest it: {"error": {"status": "..."}}
+        value = value.get("status")
     return value if isinstance(value, str) else ""
 
 

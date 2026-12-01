@@ -36,7 +36,15 @@ from apps.finance.services.taxonomy import ensure_merchants, load_rules
 
 from ..models import CollectionSettings, FinancialSmsRecord, SmsParseStatus
 from ..parsers.allowlist import is_allowed_sender
-from ..parsers.mpesa import FulizaNotice, MpesaPayment, ParseFailure, normalize_body, parse_mpesa
+from ..parsers.mpesa import (
+    FulizaNotice,
+    FulizaRepayment,
+    MpesaPayment,
+    MpesaReceipt,
+    ParseFailure,
+    normalize_body,
+    parse_mpesa,
+)
 from .collection import require_collecting, touch_upload
 
 # M-PESA prints Kenyan wall-clock time whatever zone the owner is in today.
@@ -193,6 +201,45 @@ def _record_fuliza(
     return tx, int(created)
 
 
+def _record_receipt(
+    owner: User, account: FinancialAccount, r: MpesaReceipt
+) -> tuple[Transaction, int]:
+    when = r.occurred_local.replace(tzinfo=MPESA_ZONE)
+    tx, created = _create_transaction(
+        owner,
+        account,
+        posted_at=when,
+        kind=TransactionKind.INCOME.value,
+        amount_minor=r.amount_minor,
+        description=f"Received from {r.counterparty}",
+        merchant_name=r.counterparty,
+        provider_ref=r.code,
+        rules=load_rules(owner),
+    )
+    record_reported_balance_if_newer(account, r.balance_minor, when)
+    return tx, int(created)
+
+
+def _record_fuliza_repayment(
+    owner: User, account: FinancialAccount, r: FulizaRepayment, received_at: datetime
+) -> tuple[Transaction, int]:
+    # Repaying the Fuliza loan moves money out of the wallet but is not spending: the purchase it
+    # funded was recorded when it happened. It is a transfer out so reports leave it alone.
+    tx, created = _create_transaction(
+        owner,
+        account,
+        posted_at=received_at,
+        kind=TransactionKind.TRANSFER_OUT.value,
+        amount_minor=-r.amount_minor,
+        description="Fuliza repayment (full)" if r.fully_settled else "Fuliza repayment (partial)",
+        merchant_name="",
+        provider_ref=r.code,
+        rules=load_rules(owner),
+    )
+    record_reported_balance_if_newer(account, r.balance_minor, received_at)
+    return tx, int(created)
+
+
 def _outcome_status(failure: ParseFailure) -> str:
     return (
         SmsParseStatus.UNPARSED if failure.reason in _UNPARSED_REASONS else SmsParseStatus.REJECTED
@@ -249,6 +296,12 @@ def ingest_financial_sms(device: Device, records: Sequence[dict[str, Any]]) -> S
                 if isinstance(parsed, MpesaPayment):
                     template = parsed.template
                     tx, made = _record_payment(owner, account, parsed)
+                elif isinstance(parsed, MpesaReceipt):
+                    template = "mpesa_received"
+                    tx, made = _record_receipt(owner, account, parsed)
+                elif isinstance(parsed, FulizaRepayment):
+                    template = "fuliza_repay"
+                    tx, made = _record_fuliza_repayment(owner, account, parsed, item["received_at"])
                 else:
                     template = "fuliza"
                     tx, made = _record_fuliza(owner, account, parsed, item["received_at"])

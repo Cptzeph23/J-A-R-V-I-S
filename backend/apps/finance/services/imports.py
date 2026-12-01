@@ -22,8 +22,9 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.audit.recorder import record
+from apps.common.datastamp import touch
 
-from ..categorization import Rule, match_rule
+from ..categorization import match_rule
 from ..domain import normalize_merchant_name
 from ..errors import ImportFileError
 from ..fingerprint import import_fingerprint
@@ -36,7 +37,6 @@ from ..importers.csv_importer import (
     parse_csv,
 )
 from ..models import (
-    CategoryRule,
     CategorySource,
     FinancialAccount,
     ImportBatch,
@@ -46,7 +46,7 @@ from ..models import (
     Transaction,
     Verification,
 )
-from .taxonomy import ensure_merchants
+from .taxonomy import ensure_merchants, load_rules
 from .transactions import owner_zone
 
 MAX_REPORTED_REJECTIONS = 200
@@ -77,13 +77,6 @@ class ImportRequest:
     amount_mode: str
     policy: str
     mapping: ColumnMapping
-
-
-def _rules(owner: User) -> list[Rule]:
-    return [
-        Rule(r.match_type, r.pattern, r.category_id, r.priority)
-        for r in CategoryRule.objects.for_owner(owner)
-    ]
 
 
 def _build_rejections(items: list[RowRejection]) -> list[dict[str, Any]]:
@@ -127,9 +120,9 @@ def run_csv_import(owner: User, req: ImportRequest, *, today: date | None = None
     atomic_blocked = req.policy == ImportPolicy.ATOMIC and bool(rejections)
 
     with transaction.atomic():
-        imported = duplicates = 0
+        imported = duplicates = verified_existing = 0
         if not atomic_blocked:
-            imported, duplicates = _store(owner, req.account, parsed.rows)
+            imported, duplicates, verified_existing = _store(owner, req.account, parsed.rows)
         status = _status(atomic_blocked, bool(rejections))
         batch = ImportBatch.objects.create(
             owner=owner,
@@ -147,6 +140,7 @@ def run_csv_import(owner: User, req: ImportRequest, *, today: date | None = None
                 "rejections": _build_rejections(rejections),
                 "rejections_truncated": len(rejections) > MAX_REPORTED_REJECTIONS,
                 "rejection_reasons": dict(sorted(rejection_reasons.items())),
+                "verified_existing": verified_existing,
             },
         )
         record(
@@ -161,6 +155,7 @@ def run_csv_import(owner: User, req: ImportRequest, *, today: date | None = None
                 "rows_imported": imported,
                 "rows_duplicate": duplicates,
                 "rows_rejected": len(rejections),
+                "verified_existing": verified_existing,
                 "file_sha256": file_hash,
                 "policy": req.policy,
             },
@@ -174,8 +169,9 @@ def _status(blocked: bool, any_rejected: bool) -> str:
     return ImportStatus.COMPLETED_WITH_REJECTIONS if any_rejected else ImportStatus.COMPLETED
 
 
-def _store(owner: User, account: FinancialAccount, rows: list[ParsedRow]) -> tuple[int, int]:
-    """Insert new rows; return (imported, duplicates). Must run inside a transaction."""
+def _store(owner: User, account: FinancialAccount, rows: list[ParsedRow]) -> tuple[int, int, int]:
+    """Insert new rows; return (imported, duplicates, verified_existing). Must run inside a
+    transaction."""
     prepared: dict[str, ParsedRow] = {}
     in_file_duplicates = 0
     for row in rows:
@@ -185,16 +181,24 @@ def _store(owner: User, account: FinancialAccount, rows: list[ParsedRow]) -> tup
         else:
             prepared[fingerprint] = row
     if not prepared:
-        return 0, in_file_duplicates
+        return 0, in_file_duplicates, 0
 
     existing = set(
         Transaction.objects.live_for_owner(owner)
         .filter(account=account, fingerprint__in=list(prepared))
         .values_list("fingerprint", flat=True)
     )
+    # A statement row that matches an SMS-sourced record confirms it (threat T14).
+    verified = (
+        Transaction.objects.live_for_owner(owner)
+        .filter(
+            account=account, fingerprint__in=list(existing), verification=Verification.UNVERIFIED
+        )
+        .update(verification=Verification.VERIFIED)
+    )
     fresh = {fp: row for fp, row in prepared.items() if fp not in existing}
     merchants = ensure_merchants(owner, [r.merchant_name for r in fresh.values()])
-    rules = _rules(owner)
+    rules = load_rules(owner)
 
     to_create: list[Transaction] = []
     for fingerprint, row in fresh.items():
@@ -225,8 +229,9 @@ def _store(owner: User, account: FinancialAccount, rows: list[ParsedRow]) -> tup
     # ON CONFLICT DO NOTHING: a concurrent import of the same file loses the race
     # harmlessly instead of failing; the unique partial index is the final arbiter.
     Transaction.objects.bulk_create(to_create, ignore_conflicts=True)
+    touch(owner.pk)  # bulk_create sends no signals
     # Primary keys are generated client-side, so the rows that really landed are exactly
     # those whose pk now exists; the rest lost a race and count as duplicates.
     imported = Transaction.objects.filter(pk__in=[t.pk for t in to_create]).count()
     duplicates = in_file_duplicates + len(existing) + (len(to_create) - imported)
-    return imported, duplicates
+    return imported, duplicates, verified
