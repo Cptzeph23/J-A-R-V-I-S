@@ -81,6 +81,14 @@ class NoEndpoint:
 
 
 REGISTRY: dict[str, list[OwnedEndpoint] | NoEndpoint] = {
+    "accounts.MfaCredential": NoEndpoint(
+        "Singleton per owner reached at /auth/mfa/* with no id in any URL; the owner always comes "
+        "from the token, so there is no foreign id to probe. Covered by test_mfa_api.py."
+    ),
+    "accounts.MfaRecoveryCode": NoEndpoint(
+        "Never addressed by id; codes are submitted as values and matched only within the caller's "
+        "own rows. Covered by test_mfa_service.py."
+    ),
     "devices.Device": [
         OwnedEndpoint(
             url="/api/v1/devices/{id}",

@@ -22,6 +22,9 @@ export type NotificationCategory = S["CategoryEnum"];
 export type IntegrationKind = S["IntegrationKindEnum"];
 export type SocialAccount = S["SocialAccount"];
 export type SocialPost = S["SocialPost"];
+export type MfaChallenge = S["MfaChallengeResponse"];
+export type MfaStatus = S["MfaStatus"];
+export type MfaEnrollment = S["MfaEnrollment"];
 
 export interface SocialAnalytics {
   available: boolean;

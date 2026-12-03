@@ -56,7 +56,7 @@ flowchart TB
 | App | Responsibility |
 |---|---|
 | common | Money type, crypto helpers, idempotency, pagination, error envelope, structured logging |
-| accounts | Single-user auth, JWT access/refresh, MFA hooks |
+| accounts | Single-user auth, JWT access/refresh, TOTP second factor (ADR-019) |
 | devices | Device registry, device sessions, push tokens |
 | integrations | Provider adapters (Google first), OAuth flow, encrypted credentials, sync state |
 | agent | Orchestrator, tool registry, policy engine, planner, LLM adapter, state machine |

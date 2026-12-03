@@ -19,6 +19,7 @@ const PREFS = {
 function serve() {
   const log: { agent?: Record<string, unknown>; prefs?: Record<string, unknown>; purge?: string; revoked?: string } = {};
   server.use(
+    http.get(`${BASE}/auth/mfa`, () => HttpResponse.json({ enabled: false, enrollment_pending: false, recovery_codes_remaining: 0 })),
     http.get(`${BASE}/agent/settings`, () => HttpResponse.json({ granted_permissions: ["dashboard.read"] })),
     http.put(`${BASE}/agent/settings`, async ({ request }) => {
       log.agent = (await request.json()) as Record<string, unknown>;

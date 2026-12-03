@@ -51,7 +51,7 @@ const APPROVAL = {
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-export async function mockApi(page: Page): Promise<Calls> {
+export async function mockApi(page: Page, options: { mfa?: boolean } = {}): Promise<Calls> {
   const calls: Calls = { logins: [], messages: [], decisions: [], connects: 0, social: [] };
   let decided = false;
   let sent = false;
@@ -66,6 +66,14 @@ export async function mockApi(page: Page): Promise<Calls> {
 
     if (path === "/auth/login") {
       calls.logins.push(body);
+      if (options.mfa) {
+        return json(route, { mfa_required: true, mfa_token: "challenge-1", mfa_expires_at: new Date(Date.now() + 300_000).toISOString() }, 202);
+      }
+      return json(route, TOKENS());
+    }
+    if (path === "/auth/mfa/verify") {
+      const code = (body as { code: string }).code;
+      if (code !== "123456") return json(route, { error: { code: "authentication_failed", message: "Invalid code.", details: null, request_id: null } }, 401);
       return json(route, TOKENS());
     }
     if (path === "/auth/refresh") return json(route, TOKENS());

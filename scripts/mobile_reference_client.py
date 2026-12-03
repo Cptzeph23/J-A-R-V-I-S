@@ -8,14 +8,24 @@ pause (uploads must be refused with 409), refresh the token, purge, log out.
     API_BASE=http://127.0.0.1:8000 APP_EMAIL=... APP_PASSWORD=... \\
         python scripts/mobile_reference_client.py
 
+If the account has two-factor on, also set APP_TOTP_SECRET (the base32 key shown at enrolment).
+Login then follows the two-step flow: 202 with a challenge, then POST /auth/mfa/verify. A code
+works once, so a second login within the same 30 second step waits for the next one (a code from
+the step in which enrolment was confirmed is also spent: wait 30 seconds after enrolling).
+
 Use a throwaway database: it writes and then purges phone records. Exit code 1 on any deviation.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
 import os
+import struct
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -46,6 +56,47 @@ def call(
         return error.code, json.loads(raw) if raw else {}
 
 
+_last_step = 0
+
+
+def totp_code(secret_b32: str) -> str:
+    """RFC 6238 (SHA-1, 6 digits, 30 s). Waits for a new step if this one was already used."""
+    global _last_step
+    key = base64.b32decode(secret_b32.upper() + "=" * (-len(secret_b32) % 8))
+    step = int(time.time()) // 30
+    while step <= _last_step:
+        time.sleep(1)
+        step = int(time.time()) // 30
+    _last_step = step
+    digest = hmac.new(key, struct.pack(">Q", step), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return str(value % 10**6).zfill(6)
+
+
+def login(email: str, password: str) -> tuple[int, dict]:
+    """Password step, then the code step when the server answers 202."""
+    status, body = call(
+        "POST",
+        "/api/v1/auth/login",
+        {
+            "email": email,
+            "password": password,
+            "device": {"platform": "android", "name": "reference-client", "app_version": "0.0.0"},
+        },
+    )
+    if status != 202:
+        return status, body
+    secret = os.environ.get("APP_TOTP_SECRET", "")
+    if not secret or not body.get("mfa_token"):
+        return status, body
+    return call(
+        "POST",
+        "/api/v1/auth/mfa/verify",
+        {"mfa_token": body["mfa_token"], "code": totp_code(secret)},
+    )
+
+
 def expect(label: str, condition: bool, detail: object = "") -> None:
     print(("ok   " if condition else "FAIL ") + label + ("" if condition else f"  -> {detail}"))
     if not condition:
@@ -58,15 +109,7 @@ def main() -> int:
         print("Set APP_EMAIL and APP_PASSWORD.", file=sys.stderr)
         return 2
 
-    status, session = call(
-        "POST",
-        "/api/v1/auth/login",
-        {
-            "email": email,
-            "password": password,
-            "device": {"platform": "android", "name": "reference-client", "app_version": "0.0.0"},
-        },
-    )
+    status, session = login(email, password)
     expect("login as an android device", status == 200 and "refresh_token" in session, status)
     if status != 200:
         return 1
@@ -194,15 +237,7 @@ def main() -> int:
     # Beyond the leeway (REFRESH_REUSE_LEEWAY_SECONDS) a replay revokes the device; that case is
     # covered by backend tests (test_refresh_api.py) and cannot be forced from outside.
 
-    status, session = call(
-        "POST",
-        "/api/v1/auth/login",
-        {
-            "email": email,
-            "password": password,
-            "device": {"platform": "android", "name": "reference-client", "app_version": "0.0.0"},
-        },
-    )
+    status, session = login(email, password)
     token = session["access_token"]
     status, purged = call("DELETE", "/api/v1/phone/records?all=true", None, token)
     expect("purge on request", status == 200, (status, purged))

@@ -682,6 +682,9 @@ paths:
   /api/v1/auth/login:
     post:
       operationId: auth_login
+      description: Returns 200 with a session. If the owner has two-factor authentication
+        on, returns 202 with an `mfa_token` instead; send it to `/auth/mfa/verify`
+        with a code.
       tags:
       - auth
       requestBody:
@@ -699,6 +702,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaChallengeResponse'
           description: ''
         '400':
           content:
@@ -730,6 +739,243 @@ paths:
         '204':
           description: No response body
         '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa:
+    get:
+      operationId: auth_mfa_status
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaStatus'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa/confirm:
+    post:
+      operationId: auth_mfa_confirm
+      description: Turns two-factor on after a first valid code. Returns recovery
+        codes once.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaCodeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfaCodeRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa/disable:
+    post:
+      operationId: auth_mfa_disable
+      description: Turns two-factor off. Needs the password and a current or recovery
+        code.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaDisableRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfaDisableRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa/enroll:
+    post:
+      operationId: auth_mfa_enroll
+      description: Starts enrolment and returns the secret once. Not active until
+        confirmed.
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollment'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa/recovery-codes:
+    post:
+      operationId: auth_mfa_recovery_codes
+      description: Replaces all recovery codes (old ones stop working). Needs a current
+        code.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaCodeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfaCodeRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: auth_mfa_verify
+      description: 'Second step of login: the challenge token and a code.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -4548,6 +4794,98 @@ components:
       description: |-
         * `complete` - Complete
         * `failed` - Failed
+    MfaChallengeResponse:
+      type: object
+      description: Returned (HTTP 202) by login when a second factor is still required.
+      properties:
+        mfa_required:
+          type: boolean
+          default: true
+        mfa_token:
+          type: string
+        mfa_expires_at:
+          type: string
+          format: date-time
+      required:
+      - mfa_expires_at
+      - mfa_token
+    MfaCodeRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    MfaDisableRequestRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+        code:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+      - password
+    MfaEnrollment:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: Base32 secret, shown once.
+        otpauth_uri:
+          type: string
+          description: For an authenticator app or a QR code.
+      required:
+      - otpauth_uri
+      - secret
+    MfaRecoveryCodes:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once.
+      required:
+      - recovery_codes
+    MfaStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        enrollment_pending:
+          type: boolean
+        recovery_codes_remaining:
+          type: integer
+      required:
+      - enabled
+      - enrollment_pending
+      - recovery_codes_remaining
+    MfaVerifyRequestRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2048
+        code:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+      - mfa_token
     Money:
       type: object
       properties:

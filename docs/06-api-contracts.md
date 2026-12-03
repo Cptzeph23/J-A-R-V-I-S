@@ -47,7 +47,13 @@ The machine-readable OpenAPI 3.1 file will live at `docs/api/openapi.yaml` and i
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | /auth/login | Body: email, password, device {platform, name}; returns access, refresh |
+| POST | /auth/login | Body: email, password, device {platform, name}. 200 returns access, refresh. When two-factor is on: **202** `{mfa_required: true, mfa_token, mfa_expires_at}` and no session (the device is created only after step two) |
+| POST | /auth/mfa/verify | Anonymous, throttled. Body: mfa_token, code (6-digit authenticator code or a recovery code). 200 returns the same body as login. 401 for a wrong, reused or expired code; 429 with `Retry-After` after 5 consecutive failures (15 minutes) |
+| GET | /auth/mfa | `{enabled, enrollment_pending, recovery_codes_remaining}` |
+| POST | /auth/mfa/enroll | Returns `{secret, otpauth_uri}` once. Not active until confirmed. 409 when already on |
+| POST | /auth/mfa/confirm | Body: code. Turns it on; returns `{recovery_codes}` (10, shown once) |
+| POST | /auth/mfa/recovery-codes | Body: code (current authenticator code). Replaces all recovery codes |
+| POST | /auth/mfa/disable | Body: password, code (authenticator or recovery). 204. Removes the factor and codes |
 | POST | /auth/refresh | Rotating refresh; reuse revokes family |
 | POST | /auth/logout | Revokes current device session |
 | GET | /devices | List devices |

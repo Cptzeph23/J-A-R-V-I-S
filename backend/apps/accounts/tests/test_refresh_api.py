@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from apps.accounts.services import auth
 from apps.audit.models import AuditEntry
 from apps.devices.models import Device, RefreshToken
+from tests.auth_fixtures import login_pair
 from tests.factories import DEFAULT_PASSWORD, UserFactory
 
 REFRESH = "/api/v1/auth/refresh"
@@ -20,7 +21,7 @@ DEVICES = "/api/v1/devices"
 @pytest.fixture
 def session(db):
     user = UserFactory()
-    pair = auth.login(
+    pair = login_pair(
         email=user.email, password=DEFAULT_PASSWORD, platform="android", device_name="Pixel"
     )
     return user, pair
@@ -179,7 +180,7 @@ class TestTheftDetection:
 
     def test_other_devices_survive_theft_on_one_device(self, session):
         user, pair = session
-        other = auth.login(
+        other = login_pair(
             email=user.email, password=DEFAULT_PASSWORD, platform="web", device_name="Laptop"
         )
         do_refresh(pair.refresh_token)
@@ -192,7 +193,7 @@ class TestTheftDetection:
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_refresh_of_one_token_succeeds_exactly_once():
     user = UserFactory()
-    pair = auth.login(
+    pair = login_pair(
         email=user.email, password=DEFAULT_PASSWORD, platform="android", device_name="Pixel"
     )
     workers = 4

@@ -2,7 +2,8 @@
 
 Deliberately minimal: no PermissionsMixin, no is_staff/is_superuser, no Django admin.
 Authorization in this system is owner-scoping plus the agent policy engine, not Django
-model permissions. TOTP/MFA fields are added together with the feature (not before).
+model permissions. TOTP credentials live in their own tables (MfaCredential,
+MfaRecoveryCode), not on the user row.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from apps.common.models import BaseModel
+from apps.common.models import BaseModel, OwnedModel
 from apps.common.money import CURRENCY_EXPONENTS
 
 
@@ -68,3 +69,35 @@ class User(BaseModel, AbstractBaseUser):
 
     def __str__(self) -> str:
         return self.email
+
+
+class MfaCredential(OwnedModel):
+    """The owner's TOTP secret (RFC 6238). At most one row per owner.
+
+    A row without `confirmed_at` is a pending enrolment and does not protect login. The secret
+    is sealed (AES-GCM, bound to the owner) and is never returned after enrolment starts.
+    `last_used_step` is the newest accepted 30-second step: a code can never be used twice.
+    """
+
+    secret_sealed = models.TextField()
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_used_step = models.BigIntegerField(default=0)
+
+    class Meta:
+        db_table = "mfa_credentials"
+        constraints = [
+            models.UniqueConstraint(fields=["owner"], name="mfa_credential_one_per_owner"),
+        ]
+
+
+class MfaRecoveryCode(OwnedModel):
+    """One single-use recovery code, stored only as a SHA-256 digest."""
+
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "mfa_recovery_codes"
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "code_hash"], name="mfa_recovery_unique"),
+        ]

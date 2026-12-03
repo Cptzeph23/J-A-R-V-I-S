@@ -40,3 +40,41 @@ class TokenResponseSerializer(serializers.Serializer[Any]):
 
     def get_token_type(self, obj: Any) -> str:
         return "Bearer"
+
+
+class MfaChallengeResponseSerializer(serializers.Serializer[Any]):
+    """Returned (HTTP 202) by login when a second factor is still required."""
+
+    mfa_required = serializers.BooleanField(default=True)
+    mfa_token = serializers.CharField()
+    mfa_expires_at = serializers.DateTimeField()
+
+
+class MfaVerifyRequestSerializer(serializers.Serializer[Any]):
+    mfa_token = serializers.CharField(max_length=2048, write_only=True)
+    # A 6-digit authenticator code or a recovery code such as "abcde-fghjk".
+    code = serializers.CharField(max_length=32, write_only=True)
+
+
+class MfaCodeRequestSerializer(serializers.Serializer[Any]):
+    code = serializers.CharField(max_length=32, write_only=True)
+
+
+class MfaDisableRequestSerializer(serializers.Serializer[Any]):
+    password = serializers.CharField(max_length=256, trim_whitespace=False, write_only=True)
+    code = serializers.CharField(max_length=32, write_only=True)
+
+
+class MfaStatusSerializer(serializers.Serializer[Any]):
+    enabled = serializers.BooleanField()
+    enrollment_pending = serializers.BooleanField()
+    recovery_codes_remaining = serializers.IntegerField()
+
+
+class MfaEnrollmentSerializer(serializers.Serializer[Any]):
+    secret = serializers.CharField(help_text="Base32 secret, shown once.")
+    otpauth_uri = serializers.CharField(help_text="For an authenticator app or a QR code.")
+
+
+class MfaRecoveryCodesSerializer(serializers.Serializer[Any]):
+    recovery_codes = serializers.ListField(child=serializers.CharField(), help_text="Shown once.")

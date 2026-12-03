@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { ApiClient } from "../api/client";
-import type { TokenResponse } from "../api/types";
+import type { MfaChallenge, TokenResponse } from "../api/types";
 import { ApiContext } from "../hooks/useApi";
 import { browserDeviceId } from "./tokenStore";
 
@@ -9,7 +9,10 @@ export type AuthStatus = "loading" | "anonymous" | "authenticated";
 
 interface AuthValue {
   status: AuthStatus;
-  login: (email: string, password: string) => Promise<void>;
+  /** Resolves to a challenge when the account has two-factor on, or to null once signed in. */
+  login: (email: string, password: string) => Promise<MfaChallenge | null>;
+  /** Second step of a two-factor login: an authenticator code or a recovery code. */
+  verifyMfa: (mfaToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -39,14 +42,28 @@ export function AuthProvider({ client, children }: { client: ApiClient; children
   }, [client]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const response = await client.post<TokenResponse>("/auth/login", {
+    async (email: string, password: string): Promise<MfaChallenge | null> => {
+      const response = await client.post<TokenResponse | MfaChallenge>("/auth/login", {
         anonymous: true,
         body: {
           email,
           password,
           device: { id: browserDeviceId(), platform: "web", name: "Web browser", app_version: APP_VERSION },
         },
+      });
+      if ("mfa_required" in response) return response;
+      client.tokens.set(response);
+      setStatus("authenticated");
+      return null;
+    },
+    [client],
+  );
+
+  const verifyMfa = useCallback(
+    async (mfaToken: string, code: string) => {
+      const response = await client.post<TokenResponse>("/auth/mfa/verify", {
+        anonymous: true,
+        body: { mfa_token: mfaToken, code },
       });
       client.tokens.set(response);
       setStatus("authenticated");
@@ -64,7 +81,7 @@ export function AuthProvider({ client, children }: { client: ApiClient; children
     setStatus("anonymous");
   }, [client]);
 
-  const value = useMemo(() => ({ status, login, logout }), [status, login, logout]);
+  const value = useMemo(() => ({ status, login, verifyMfa, logout }), [status, login, verifyMfa, logout]);
   return (
     <ApiContext.Provider value={client}>
       <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

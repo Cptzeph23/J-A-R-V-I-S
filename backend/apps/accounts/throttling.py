@@ -21,3 +21,7 @@ class LoginRateThrottle(_ClientIPThrottle):
 
 class RefreshRateThrottle(_ClientIPThrottle):
     scope = "refresh"
+
+
+class MfaRateThrottle(_ClientIPThrottle):
+    scope = "mfa"

@@ -50,7 +50,9 @@ class Worker(threading.Thread):
         parts = urlparse(self.base)
         self.conn = http.client.HTTPConnection(parts.hostname or "127.0.0.1", parts.port or 80)
 
-    def call(self, name: str, method: str, path: str, body: dict[str, object] | None = None) -> None:
+    def call(
+        self, name: str, method: str, path: str, body: dict[str, object] | None = None
+    ) -> None:
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
         payload = None
         if body is not None:
@@ -75,25 +77,61 @@ class Worker(threading.Thread):
 
     def run(self) -> None:
         mix = [
-            (30, "dashboard_summary_cold", lambda: self.call(
-                "dashboard_summary_cold", "GET", f"/api/v1/dashboard/summary?{self._window()}")),
-            (10, "dashboard_summary_cached", lambda: self.call(
-                "dashboard_summary_cached", "GET", "/api/v1/dashboard/summary?range=month")),
-            (15, "dashboard_spending_cold", lambda: self.call(
-                "dashboard_spending_cold", "GET", f"/api/v1/dashboard/spending?{self._window()}")),
-            (25, "transactions_page", lambda: self.call(
-                "transactions_page", "GET", "/api/v1/finance/transactions?limit=50")),
-            (5, "monthly_report", lambda: self.call(
-                "monthly_report", "GET",
-                f"/api/v1/finance/reports/monthly?month=2026-{self.rng.randrange(1, 11):02d}")),
-            (10, "create_transaction", lambda: self.call(
-                "create_transaction", "POST", "/api/v1/finance/transactions", {
-                    "account": self.account_id,
-                    "amount": {"amount_minor": -self.rng.randrange(100, 900_000),
-                               "currency": "KES"},
-                    "posted_on": datetime.now(UTC).date().isoformat(),
-                    "description": "load",
-                })),
+            (
+                30,
+                "dashboard_summary_cold",
+                lambda: self.call(
+                    "dashboard_summary_cold", "GET", f"/api/v1/dashboard/summary?{self._window()}"
+                ),
+            ),
+            (
+                10,
+                "dashboard_summary_cached",
+                lambda: self.call(
+                    "dashboard_summary_cached", "GET", "/api/v1/dashboard/summary?range=month"
+                ),
+            ),
+            (
+                15,
+                "dashboard_spending_cold",
+                lambda: self.call(
+                    "dashboard_spending_cold", "GET", f"/api/v1/dashboard/spending?{self._window()}"
+                ),
+            ),
+            (
+                25,
+                "transactions_page",
+                lambda: self.call(
+                    "transactions_page", "GET", "/api/v1/finance/transactions?limit=50"
+                ),
+            ),
+            (
+                5,
+                "monthly_report",
+                lambda: self.call(
+                    "monthly_report",
+                    "GET",
+                    f"/api/v1/finance/reports/monthly?month=2026-{self.rng.randrange(1, 11):02d}",
+                ),
+            ),
+            (
+                10,
+                "create_transaction",
+                lambda: self.call(
+                    "create_transaction",
+                    "POST",
+                    "/api/v1/finance/transactions",
+                    {
+                        "account": self.account_id,
+                        "amount": {
+                            "amount_minor": -self.rng.randrange(100, 900_000),
+                            "currency": "KES",
+                        },
+                        "posted_on": datetime.now(UTC).date().isoformat(),
+                        "description": "load",
+                    },
+                ),
+            ),
             (5, "health", lambda: self.call("health", "GET", "/api/v1/health/live")),
         ]
         weights = [m[0] for m in mix]
@@ -101,8 +139,9 @@ class Worker(threading.Thread):
             self.rng.choices(mix, weights=weights)[0][2]()
 
 
-def request_json(base: str, method: str, path: str, body: dict[str, object] | None = None,
-                 token: str = "") -> tuple[int, dict[str, object]]:
+def request_json(
+    base: str, method: str, path: str, body: dict[str, object] | None = None, token: str = ""
+) -> tuple[int, dict[str, object]]:
     parts = urlparse(base)
     conn = http.client.HTTPConnection(parts.hostname or "127.0.0.1", parts.port or 80, timeout=30)
     headers = {"Accept": "application/json"}
@@ -164,10 +203,16 @@ def main() -> int:
         print("Set LOAD_PASSWORD in the environment.", file=sys.stderr)
         return 2
 
-    status, login = request_json(args.base, "POST", "/api/v1/auth/login", {
-        "email": args.email, "password": password,
-        "device": {"platform": "desktop", "name": "load-test"},
-    })
+    status, login = request_json(
+        args.base,
+        "POST",
+        "/api/v1/auth/login",
+        {
+            "email": args.email,
+            "password": password,
+            "device": {"platform": "desktop", "name": "load-test"},
+        },
+    )
     if status != 200:
         print(f"Login failed: HTTP {status}", file=sys.stderr)
         return 2
@@ -176,7 +221,9 @@ def main() -> int:
     account_id = str(accounts["results"][0]["id"])  # type: ignore[index]
 
     deadline = time.monotonic() + args.duration
-    workers = [Worker(args.base, token, deadline, account_id, seed=i) for i in range(args.concurrency)]
+    workers = [
+        Worker(args.base, token, deadline, account_id, seed=i) for i in range(args.concurrency)
+    ]
     started = time.perf_counter()
     for w in workers:
         w.start()

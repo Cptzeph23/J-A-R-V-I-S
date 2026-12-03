@@ -22,9 +22,9 @@ owner's data to another or to a log, (c) lose or double-count financial data, or
 restoring from backup. None is known. The items below are P1/P2 limitations the owner should
 know about, not P0:
 
-- No MFA on the owner login (threat T01 residual). Mitigated by throttling, lockout, Argon2 and
-  device sessions; recommended before exposing the service to the public internet beyond the
-  owner's use. Not implemented in Phase 14: it needs a client flow on every platform.
+- TOTP is optional (threat T01 residual). Backend and web client support it; the owner must turn
+  it on in Settings, and it is strongly recommended before the service is reachable from the
+  internet. The Android app must implement the 202 login step (docs/mobile handoff).
 - Mobile app, Android collector and voice (Phases 11, 12) are not built; acceptance scenarios
   2 and 14 are therefore not met.
 - No live-provider verification of Google, Facebook, FCM or the LLM provider.

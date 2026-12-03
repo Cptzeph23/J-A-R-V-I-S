@@ -28,6 +28,15 @@ from apps.devices.services.sessions import revoke_session
 
 from .. import lockout, tokens
 from ..models import User, normalize_email
+from . import mfa
+
+
+@dataclass(frozen=True, slots=True)
+class MfaChallenge:
+    """Returned instead of a session when the password was right but a code is still needed."""
+
+    token: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +106,7 @@ def login(
     app_version: str = "",
     device_id: uuid.UUID | None = None,
     ip: str | None = None,
-) -> TokenPair:
+) -> TokenPair | MfaChallenge:
     email = normalize_email(email)
 
     remaining = lockout.locked_seconds_remaining(email)
@@ -131,6 +140,40 @@ def login(
         raise AuthenticationFailed("Invalid credentials.")
 
     lockout.reset(email)
+
+    if mfa.is_enabled(user):
+        token, expires = tokens.issue_mfa_challenge(
+            user_id=user.id,
+            device={
+                "platform": platform,
+                "name": device_name,
+                "app_version": app_version,
+                "id": str(device_id) if device_id else "",
+            },
+        )
+        record("auth.mfa_challenged", owner_id=user.id, ip=ip)
+        return MfaChallenge(token, expires)
+
+    return complete_login(
+        user,
+        platform=platform,
+        device_name=device_name,
+        app_version=app_version,
+        device_id=device_id,
+        ip=ip,
+    )
+
+
+def complete_login(
+    user: User,
+    *,
+    platform: str,
+    device_name: str,
+    app_version: str,
+    device_id: uuid.UUID | None,
+    ip: str | None,
+) -> TokenPair:
+    """Create the session once every required factor has been proven."""
     now = timezone.now()
     with transaction.atomic():
         device = _get_or_create_device(

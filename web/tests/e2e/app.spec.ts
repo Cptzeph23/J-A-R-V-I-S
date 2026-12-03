@@ -86,3 +86,19 @@ test("a post is only published after it is approved, and approval echoes the sho
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
   expect(calls.social).toEqual(["create", "approve:hash-ok", "publish"]);
 });
+
+test("with two-factor on, the dashboard opens only after a valid code", async ({ page }) => {
+  await mockApi(page, { mfa: true });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("me@example.com");
+  await page.getByLabel("Password").fill("correct horse");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("form", { name: "Two-factor code" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("jarvis.refresh"))).toBeNull();
+  await page.getByLabel("Code", { exact: true }).fill("000000");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("alert")).toContainText("Invalid code.");
+  await page.getByLabel("Code", { exact: true }).fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+});

@@ -147,7 +147,7 @@ Django migrations only; one migration per logical change; no data and schema cha
 
 | Table | Design | As built in Phase 2 | Reason |
 |---|---|---|---|
-| users | includes `mfa_enabled` | field not created | A flag with no enforcing feature would imply protection that does not exist; added with TOTP (Phase 14) |
+| users | includes `mfa_enabled` | no flag; two tables `mfa_credentials` and `mfa_recovery_codes` (migration `accounts.0002_mfa`) | A flag can drift from the credential. "Enabled" is derived: a credential with `confirmed_at` set (ADR-019) |
 | devices | includes `push_token (enc)`, `push_provider` | fields not created | Added in Phase 8 with the notification pipeline and the field-encryption module |
 | refresh_tokens | `(id, owner_id, device_id, family_id, token_hash, ...)` | as designed, `owner_id` is a foreign key via `OwnedModel` | Consistent owner scoping |
 | audit_log | `owner_id` | plain nullable UUID (not a foreign key) | History must survive user deletion; failed logins for unknown users have no owner |

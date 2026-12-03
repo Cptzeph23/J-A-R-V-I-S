@@ -76,6 +76,11 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
 LOGIN_MAX_FAILURES = env_int("LOGIN_MAX_FAILURES", 5)
 LOGIN_LOCKOUT_SECONDS = env_int("LOGIN_LOCKOUT_SECONDS", 900)
 
+# TOTP second factor. The challenge token links a correct password to the code that follows.
+MFA_ISSUER = "J.A.R.V.I.S"
+MFA_CHALLENGE_SECONDS = env_int("MFA_CHALLENGE_SECONDS", 300)
+MFA_RECOVERY_CODE_COUNT = 10
+
 MIDDLEWARE = [
     "apps.common.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -136,6 +141,7 @@ REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",
         "refresh": "30/min",
+        "mfa": "10/min",
         "agent": "30/min",
         "stream": "60/min",
         "social_write": "20/min",

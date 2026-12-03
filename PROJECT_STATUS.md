@@ -216,7 +216,7 @@ Provider: Google Calendar (same connection model as Gmail; mail and calendar are
 - No token-by-token streaming; the answer appears when the run reaches a new state.
 - Budgets, recurring charges, recommendations and scenarios (Phase 9) have an API but no web screens yet.
 - No transaction list, import or finance management screens (not in the Phase 10 backlog).
-- Refresh token lives in `sessionStorage` (ADR-016 trade-off); no MFA until Phase 14.
+- Refresh token lives in `sessionStorage` (ADR-016 trade-off); TOTP two-factor is optional and added after Phase 14 (see the MFA section).
 - No accessibility audit beyond semantic markup and labelled controls; no cross-browser run (Chromium only).
 
 ## Phase 13 - Social media (Facebook Page): APPROVED (2026-11-27, by your "proceed")
@@ -240,14 +240,14 @@ Built out of order: Phases 11 (Flutter) and 12 (voice) need a toolchain this wor
 
 ### Limitations
 - The Facebook adapter has never run against the live service (this environment cannot reach it); the first real connect, post and reconcile is its live test (runbook section 3). The Graph version v26.0 and the claim that development-mode apps can post to Pages you administer without App Review come from secondary sources.
-- Platform choice (Facebook Page) is my recommendation, not yet confirmed by you.
+- Platform choice: Facebook Page, confirmed by you on 2026-12-01.
 - A post that appears on the Page more than 10 minutes after an unknown outcome could be duplicated if you then retry.
 - The Page token cannot be revoked at Meta from here; remove the app in Facebook's Business Integrations settings.
 - No comments, messages, scheduling, images or reach and impressions.
 - No dedicated rate or abuse monitoring beyond the 10 per day cap.
 - Phases 11 and 12 are not started.
 
-## Phase 14 - Hardening, performance, deployment: COMPLETE, awaiting your approval
+## Phase 14 - Hardening, performance, deployment: APPROVED (2026-12-01, by your "proceed")
 
 | Check | Result |
 |---|---|
@@ -267,8 +267,16 @@ Built out of order: Phases 11 (Flutter) and 12 (voice) need a toolchain this wor
 - Final threat verification T01 to T25 with named tests (docs/07), release thresholds (docs/RELEASE_THRESHOLDS.md), acceptance matrix updated.
 - Fixed the load script and the deploy scripts as the drills exposed faults (custom ranges silently falling back to "today"; rollback choosing a failed release; a leftover half-built release after a failed deploy).
 
-### Limitations (read these before going live)
-- No MFA. Residual for T01; decide whether to require it before the service is reachable from the internet.
+## MFA (TOTP) - delivered after Phase 14 (your decision, 2026-12-02): AWAITING APPROVAL
+- Backend: `MfaCredential` and `MfaRecoveryCode` (migration `accounts.0002_mfa`); `services/mfa.py` (RFC 6238 with the standard library, replay protection under a row lock, separate lockout, 10 single-use recovery codes stored as digests, secret sealed per owner); login returns 202 with a short-lived challenge when the factor is on; endpoints `/auth/mfa`, `/enroll`, `/confirm`, `/verify`, `/recovery-codes`, `/disable`; `manage.py reset_mfa --email ... --yes` for a lost authenticator.
+- Web: login code step, Settings section (set up, confirm, recovery codes shown once, replace codes, turn off). Setup shows the key and an `otpauth://` link, not a QR image (no new dependency).
+- Tests: 53 backend tests added (1795 pass, coverage 95%), 7 web unit tests, 1 e2e scenario; found and fixed two bugs in my own first draft through them (inverted pending-enrolment filter, crash on non-ASCII digits).
+- Verified over real HTTP: `scripts/mobile_reference_client.py` with `APP_TOTP_SECRET` completes the whole sequence against a live server with the factor on.
+- Docs: ADR-019, docs/06, 07 (T01), 05, runbook `incident.md`, mobile handoff, RELEASE_THRESHOLDS.
+- Limits: optional (you must turn it on); no QR image; not tried with a real authenticator app; a code from the step used to confirm enrolment is spent, so wait 30 s before your first sign-in.
+
+### Limitations, whole project (read these before going live)
+- TOTP is optional and off until you enrol in Settings. Turn it on before the service is reachable from the internet. Not tried with a real authenticator app (the algorithm matches the RFC 6238 vectors). The Android app must implement the 202 login step.
 - Nothing has run on a real VPS, behind real nginx, or under real systemd. `nginx -t` was never run (nginx unavailable). Expect small fixes on first deploy.
 - Rollback restores code, not schema; migrations must stay backward compatible (runbook).
 - No live provider has been called: Google, Facebook, FCM and the model provider are all unverified, so cost per agent task is unmeasured and T19 (provider retention terms) is not reviewed.
@@ -279,7 +287,7 @@ Built out of order: Phases 11 (Flutter) and 12 (voice) need a toolchain this wor
 - gitleaks is not installed; a pattern scan was clean. CI workflows have still never run on GitHub; no git repository.
 
 ## Deviations from the Phase 0 design (docs/05 sections 7 and 8)
-- No MFA/TOTP (threat T01 residual Medium): deferred beyond Phase 14, needs a client flow; your decision.
+- MFA/TOTP was deferred from Phase 14 and built afterwards on your decision of 2026-12-02 (ADR-019); the `users.mfa_enabled` flag was replaced by two tables.
 - Push tokens (Phase 8) and field encryption (Phase 6) are now implemented.
 - Audit log cannot be purged (append-only by design); there is no retention policy for it yet.
 - Phase 3: `posted_on` and `has_time` added to transactions; unique fingerprint is a partial index over live rows; `category_rules` and `idempotency_keys` tables added; budgets, goals, recurring, receipts, recommendations and SMS tables deferred to Phases 4 and 9; CSV only (no XLSX yet).
@@ -307,5 +315,8 @@ ADR-001 to ADR-016: see the Status line in each file; confirm to mark them Accep
 ## Project plan: 15 phases (0 to 14), about 100 engineering days
 0 Planning and scaffold (done) | 1 Backend foundation (done) | 2 Auth, devices, audit (done) | 3 Finance core (done) | 4 Phone activity ingest and dashboard API (complete) | 5 Agent core | 6 Integrations, Google OAuth, Gmail read (done) | 7 Calendar (complete) | 8 Events and notifications | 9 Advisor (done) | 10 Web client (complete) | 11 Flutter app and Android collector (blocked: toolchain) | 12 Voice (blocked: toolchain) | 13 Social media (done) | 14 Hardening, performance, deployment (complete)
 
+## Phases 11 and 12: handoff to your machine (your choice on 2026-12-01)
+`docs/mobile/PHASE11_FLUTTER_HANDOFF.md` (app and Android collector) and `docs/mobile/PHASE12_VOICE_HANDOFF.md`; `scripts/mobile_reference_client.py` runs the client-side contract against a live backend (all behaviours held). Voice needs backend STT/TTS endpoints that do not exist yet; they wait for your provider choice.
+
 ## Next recommended action
-Approve Phase 14. Then, in this order: (1) confirm Facebook Page as the social platform; (2) answer hosting (single VPS default, budget, domain) so a real first deploy can happen, followed by the live-provider checks in the runbooks (Google, Facebook, FCM, model provider) and measuring real cost per task; (3) send M-PESA samples for withdrawals, airtime/data, deposits/reversals, Pochi/till and M-Shwari/KCB; (4) decide how to proceed with Phases 11 (Flutter app and Android collector) and 12 (voice): run them on your machine, or tell me when the workspace can reach pub.dev and the Android SDK; (5) decide on MFA.
+Build Phase 11 on your machine from the handoff and send back failures. Answer hosting (single VPS default, budget, domain, monthly model cap) for a real first deploy and live-provider checks; send M-PESA samples (withdrawals, airtime/data, deposits and reversals, Pochi/till, M-Shwari/KCB); turn on MFA in Settings and try it with your authenticator app; pick STT/TTS provider(s) so the Phase 12 backend can be built here.

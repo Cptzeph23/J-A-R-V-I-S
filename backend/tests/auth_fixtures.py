@@ -27,11 +27,18 @@ class AuthedClient(APIClient):
         return self.pair.device
 
 
+def login_pair(**kwargs: Any) -> auth.TokenPair:
+    """Service-layer login for a user without two-factor: always yields a session."""
+    result = auth.login(**kwargs)
+    assert isinstance(result, auth.TokenPair), "unexpected two-factor challenge"
+    return result
+
+
 def authenticate(
     user: User, *, name: str = "Test phone", platform: str = "android"
 ) -> AuthedClient:
     """Log `user` in through the service layer (bypassing HTTP throttles) and return a client."""
-    pair = auth.login(
+    pair = login_pair(
         email=user.email, password=DEFAULT_PASSWORD, platform=platform, device_name=name
     )
     client = AuthedClient()
@@ -67,3 +74,24 @@ def make_client(db) -> Callable[..., AuthedClient]:
         return authenticate(UserFactory(**user_kwargs))
 
     return _make
+
+
+def enable_mfa(user: User) -> tuple[bytes, list[str]]:
+    """Turn two-factor on for `user` through the service layer.
+
+    Returns the raw secret and the recovery codes. The accepted-step counter is reset so a test
+    can use a code for the current step; tests that exercise replay set it themselves.
+    """
+    import base64
+
+    from django.utils import timezone
+
+    from apps.accounts.models import MfaCredential
+    from apps.accounts.services import mfa
+
+    enrollment = mfa.begin_enrollment(user)
+    secret = base64.b32decode(enrollment.secret + "=" * (-len(enrollment.secret) % 8))
+    now = timezone.now()
+    codes = mfa.confirm_enrollment(user, code=mfa.totp_at(secret, now), now=now)
+    MfaCredential.objects.for_owner(user).update(last_used_step=0)
+    return secret, codes

@@ -5,6 +5,7 @@ import { ErrorNotice } from "../../components/Card";
 import { formatDateTime } from "../../lib/time";
 import { asApiError, useApi, useResource } from "../../hooks/useApi";
 import { NotificationPreferences } from "../notifications";
+import { TwoFactor } from "./TwoFactor";
 
 const PERMISSIONS: { id: Permission; label: string; write: boolean }[] = [
   { id: "dashboard.read", label: "Read dashboard summaries", write: false },
@@ -21,6 +22,7 @@ export function SettingsPage() {
   return (
     <main>
       <h1>Settings and privacy</h1>
+      <TwoFactor />
       <AgentPermissions />
       <NotificationPreferences />
       <Devices />

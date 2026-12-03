@@ -111,4 +111,62 @@ describe("authentication", () => {
     mount(new ApiClient({ store: new TokenStore(), baseUrl: BASE }));
     expect(await screen.findByLabelText("2 pending")).toBeInTheDocument();
   });
+
+  describe("two-factor sign-in", () => {
+    const challenge = { mfa_required: true, mfa_token: "challenge-1", mfa_expires_at: new Date(Date.now() + 300_000).toISOString() };
+
+    it("asks for a code after the password and finishes the sign-in", async () => {
+      backend();
+      const verifies: unknown[] = [];
+      server.use(
+        http.post(`${BASE}/auth/login`, () => HttpResponse.json(challenge, { status: 202 })),
+        http.post(`${BASE}/auth/mfa/verify`, async ({ request }) => {
+          verifies.push(await request.json());
+          return HttpResponse.json(TOKENS);
+        }),
+      );
+      const client = new ApiClient({ store: new TokenStore(), baseUrl: BASE });
+      mount(client);
+      await userEvent.type(await screen.findByLabelText("Email"), "me@example.com");
+      await userEvent.type(screen.getByLabelText("Password"), "correct horse");
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      expect(await screen.findByRole("form", { name: "Two-factor code" })).toBeInTheDocument();
+      expect(client.tokens.hasSession).toBe(false);
+      expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("Code"), "123456");
+      await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+      expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+      expect(verifies).toEqual([{ mfa_token: "challenge-1", code: "123456" }]);
+      expect(sessionStorage.getItem("jarvis.refresh")).toBe("refresh-1");
+    });
+
+    it("shows a wrong code and lets the person try again", async () => {
+      backend();
+      server.use(
+        http.post(`${BASE}/auth/login`, () => HttpResponse.json(challenge, { status: 202 })),
+        http.post(`${BASE}/auth/mfa/verify`, () =>
+          HttpResponse.json({ error: { code: "authentication_failed", message: "Invalid code.", details: null, request_id: null } }, { status: 401 }),
+        ),
+      );
+      mount(new ApiClient({ store: new TokenStore(), baseUrl: BASE }));
+      await userEvent.type(await screen.findByLabelText("Email"), "me@example.com");
+      await userEvent.type(screen.getByLabelText("Password"), "correct horse");
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      await userEvent.type(await screen.findByLabelText("Code"), "000000");
+      await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Invalid code.");
+      expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+    });
+
+    it("can go back to the password form", async () => {
+      backend();
+      server.use(http.post(`${BASE}/auth/login`, () => HttpResponse.json(challenge, { status: 202 })));
+      mount(new ApiClient({ store: new TokenStore(), baseUrl: BASE }));
+      await userEvent.type(await screen.findByLabelText("Email"), "me@example.com");
+      await userEvent.type(screen.getByLabelText("Password"), "correct horse");
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Use a different account" }));
+      expect(await screen.findByLabelText("Password")).toHaveValue("");
+    });
+  });
 });
