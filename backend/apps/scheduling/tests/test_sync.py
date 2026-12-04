@@ -17,6 +17,11 @@ pytestmark = pytest.mark.django_db
 NOW = datetime(2026, 11, 17, 7, 0, tzinfo=UTC)
 
 
+@pytest.fixture(autouse=True)
+def freeze_sync_clock(monkeypatch):
+    monkeypatch.setattr("apps.scheduling.sync.timezone.now", lambda: NOW)
+
+
 def at(day: int, hour: int, minute: int = 0) -> datetime:
     return datetime(2026, 11, day, hour, minute, tzinfo=UTC)
 
