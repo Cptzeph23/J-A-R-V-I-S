@@ -1,0 +1,453 @@
+cd backend && ../.venv/bin/ruff check . && ../.venv/bin/ruff format --check .
+All checks passed!
+568 files already formatted
+cd backend && ../.venv/bin/mypy .
+Success: no issues found in 568 source files
+cd backend && ../.venv/bin/python manage.py makemigrations --check --dry-run
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/cptzeph/Desktop/Programs/python/Jarvis/.venv, got /home/cptzeph/Desktop/Programs/python/Jarvis/backend/../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/cptzeph/Desktop/Programs/python/Jarvis/.venv, got /home/cptzeph/Desktop/Programs/python/Jarvis/backend/../.venv
+No changes detected
+cd backend && ../.venv/bin/python -m pytest --cov
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/cptzeph/Desktop/Programs/python/Jarvis/.venv, got /home/cptzeph/Desktop/Programs/python/Jarvis/backend/../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/cptzeph/Desktop/Programs/python/Jarvis/.venv, got /home/cptzeph/Desktop/Programs/python/Jarvis/backend/../.venv
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0
+django: version: 6.1.2, settings: config.settings.test (from ini)
+rootdir: /home/cptzeph/Desktop/Programs/python/Jarvis/backend
+configfile: pyproject.toml
+testpaths: tests, apps
+plugins: hypothesis-6.170.5, django-4.14.0, platformdirs-4.14.9, Faker-40.63.0, cov-7.1.0
+collected 1795 items
+
+tests/performance/test_dashboard_twelve_months.py .                      [  0%]
+tests/security/test_idor_harness.py .................................... [  2%]
+..........................                                               [  3%]
+tests/security/test_prompt_injection_corpus.py ...................       [  4%]
+apps/accounts/tests/test_authentication.py .................             [  5%]
+apps/accounts/tests/test_create_owner.py ...........                     [  6%]
+apps/accounts/tests/test_login_api.py ..............................     [  7%]
+apps/accounts/tests/test_logout_api.py ......                            [  8%]
+apps/accounts/tests/test_mfa_api.py ...............                      [  8%]
+apps/accounts/tests/test_mfa_service.py ......................           [ 10%]
+apps/accounts/tests/test_models.py ..........                            [ 10%]
+apps/accounts/tests/test_refresh_api.py ...................              [ 11%]
+apps/accounts/tests/test_reset_mfa_command.py ...                        [ 11%]
+apps/advisor/tests/test_api.py ..............                            [ 12%]
+apps/advisor/tests/test_models.py ...                                    [ 12%]
+apps/advisor/tests/test_services.py .................                    [ 13%]
+apps/agent/tests/test_advisor_tools.py ........                          [ 14%]
+apps/agent/tests/test_api.py ..........................                  [ 15%]
+apps/agent/tests/test_calendar_tools.py ...........                      [ 16%]
+apps/agent/tests/test_executor.py ......                                 [ 16%]
+apps/agent/tests/test_mail_tools.py .........                            [ 17%]
+apps/agent/tests/test_orchestrator.py .........................          [ 18%]
+apps/agent/tests/test_recovery.py ........                               [ 19%]
+apps/agent/tests/test_social_tools.py ..............                     [ 19%]
+apps/agent/tests/test_stream.py ..........                               [ 20%]
+apps/approvals/tests/test_services.py ...........                        [ 21%]
+apps/audit/tests/test_append_only.py ......                              [ 21%]
+apps/audit/tests/test_recorder.py ............                           [ 22%]
+apps/common/tests/test_health.py ......                                  [ 22%]
+apps/common/tests/test_idempotency.py ..................                 [ 23%]
+apps/common/tests/test_ops.py .....                                      [ 23%]
+apps/common/tests/test_pagination.py ...                                 [ 23%]
+apps/dashboard/tests/test_activity.py .....                              [ 24%]
+apps/dashboard/tests/test_api.py ........................                [ 25%]
+apps/dashboard/tests/test_cache.py ..........                            [ 25%]
+apps/dashboard/tests/test_calls.py .......                               [ 26%]
+apps/dashboard/tests/test_email.py .                                     [ 26%]
+apps/dashboard/tests/test_email_card.py .....                            [ 26%]
+apps/dashboard/tests/test_messages.py ....                               [ 26%]
+apps/dashboard/tests/test_spending.py .............                      [ 27%]
+apps/devices/tests/test_devices_api.py ...................               [ 28%]
+apps/devices/tests/test_models.py ......                                 [ 29%]
+apps/devices/tests/test_push.py ..............                           [ 29%]
+apps/events/tests/test_api.py .....................                      [ 30%]
+apps/events/tests/test_reconcile.py ....                                 [ 31%]
+apps/events/tests/test_scenarios.py ..........                           [ 31%]
+apps/events/tests/test_services.py .......                               [ 32%]
+apps/finance/tests/test_api.py ......................................... [ 34%]
+.........................................                                [ 36%]
+apps/finance/tests/test_budgets_api.py ..........                        [ 37%]
+apps/finance/tests/test_models.py .....................                  [ 38%]
+apps/finance/tests/test_services.py ........................             [ 39%]
+apps/integrations/tests/test_api.py .............                        [ 40%]
+apps/integrations/tests/test_credentials.py ......                       [ 40%]
+apps/integrations/tests/test_oauth_flow.py ...........                   [ 41%]
+apps/mailbox/tests/test_api.py ...                                       [ 41%]
+apps/mailbox/tests/test_sync.py ...................                      [ 42%]
+apps/notifications/tests/test_api.py .............                       [ 43%]
+apps/notifications/tests/test_delivery.py ...................            [ 44%]
+apps/notifications/tests/test_services.py ...........                    [ 45%]
+apps/phonelog/tests/test_api.py ........................................ [ 47%]
+...............................                                          [ 49%]
+apps/phonelog/tests/test_models.py ..........                            [ 49%]
+apps/scheduling/tests/test_api.py .........                              [ 50%]
+apps/scheduling/tests/test_services.py .................                 [ 51%]
+apps/scheduling/tests/test_sync.py .................                     [ 51%]
+apps/social/tests/test_accounts.py ...............                       [ 52%]
+apps/social/tests/test_api.py .....................                      [ 53%]
+apps/social/tests/test_metrics.py ..........                             [ 54%]
+apps/social/tests/test_posts.py ................                         [ 55%]
+apps/social/tests/test_publish_idempotency.py .......................... [ 56%]
+                                                                         [ 56%]
+apps/workflows/tests/test_services.py .......                            [ 57%]
+tests/soak/test_concurrency.py ......                                    [ 57%]
+apps/accounts/tests/test_mfa_api.py .                                    [ 57%]
+apps/accounts/tests/test_refresh_api.py .                                [ 57%]
+apps/common/tests/test_idempotency.py .                                  [ 57%]
+apps/finance/tests/test_services.py .                                    [ 57%]
+tests/security/test_idor_harness.py ..                                   [ 57%]
+tests/test_celery_wiring.py ....                                         [ 58%]
+tests/test_config_env.py ...............                                 [ 58%]
+tests/test_openapi.py ..                                                 [ 59%]
+tests/test_settings.py ........                                          [ 59%]
+apps/accounts/tests/test_lockout.py .....                                [ 59%]
+apps/accounts/tests/test_mfa_service.py ............                     [ 60%]
+apps/accounts/tests/test_tokens.py .........................             [ 61%]
+apps/advisor/tests/test_engine.py .......................                [ 63%]
+apps/advisor/tests/test_scenarios.py ...................                 [ 64%]
+apps/agent/tests/test_budgets.py .....                                   [ 64%]
+apps/agent/tests/test_llm_clients.py ..........................          [ 65%]
+apps/agent/tests/test_policy.py .................                        [ 66%]
+apps/agent/tests/test_state_machine.py ................................. [ 68%]
+........................................................                 [ 71%]
+apps/agent/tests/test_tool_registry.py ............                      [ 72%]
+apps/agent/tests/test_untrusted.py ........                              [ 72%]
+apps/approvals/tests/test_hashing.py ............                        [ 73%]
+apps/common/tests/test_errors.py ..................                      [ 74%]
+apps/common/tests/test_health.py .                                       [ 74%]
+apps/common/tests/test_http.py ..........                                [ 75%]
+apps/common/tests/test_logging.py ......                                 [ 75%]
+apps/common/tests/test_middleware.py ........                            [ 76%]
+apps/common/tests/test_money.py ........................................ [ 78%]
+..........                                                               [ 78%]
+apps/common/tests/test_ops.py ..                                         [ 78%]
+apps/common/tests/test_pagination.py ...                                 [ 79%]
+apps/common/tests/test_secretbox.py ............                         [ 79%]
+apps/dashboard/tests/test_timezones.py ....................              [ 80%]
+apps/events/tests/test_rules.py ..............                           [ 81%]
+apps/finance/tests/test_anomalies.py .............                       [ 82%]
+apps/finance/tests/test_breakdown.py .........                           [ 82%]
+apps/finance/tests/test_budget_calc.py .........                         [ 83%]
+apps/finance/tests/test_calculators.py ................                  [ 84%]
+apps/finance/tests/test_categorization.py ..........                     [ 84%]
+apps/finance/tests/test_csv_importer.py ................................ [ 86%]
+..........                                                               [ 87%]
+apps/finance/tests/test_domain.py ..................                     [ 88%]
+apps/finance/tests/test_fingerprint.py ......                            [ 88%]
+apps/finance/tests/test_recurring.py ................                    [ 89%]
+apps/finance/tests/test_reports.py ........................              [ 90%]
+apps/mailbox/tests/test_classify.py .........                            [ 91%]
+apps/notifications/tests/test_planner.py ........                        [ 91%]
+apps/notifications/tests/test_quiet_hours.py ........                    [ 92%]
+apps/phonelog/tests/test_hashing.py .............                        [ 92%]
+apps/phonelog/tests/test_mpesa_parser.py ............................... [ 94%]
+...............................                                          [ 96%]
+apps/scheduling/tests/test_conflicts.py ............                     [ 96%]
+apps/social/tests/test_content.py .................                      [ 97%]
+apps/social/tests/test_facebook.py ..................................... [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.14.4-final-0 ________________
+
+Name                                                Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------------------
+apps/accounts/api/serializers.py                       46      0   100%
+apps/accounts/api/urls.py                               3      0   100%
+apps/accounts/api/views.py                            101      2    98%   125, 133
+apps/accounts/apps.py                                   6      0   100%
+apps/accounts/authentication.py                        29      0   100%
+apps/accounts/lockout.py                               30      3    90%   47-49
+apps/accounts/management/commands/create_owner.py      29      0   100%
+apps/accounts/management/commands/reset_mfa.py         30      0   100%
+apps/accounts/models.py                                56      0   100%
+apps/accounts/schema.py                                 8      0   100%
+apps/accounts/services/auth.py                        109      0   100%
+apps/accounts/services/mfa.py                         174      6    97%   186, 221, 223, 276, 278, 292
+apps/accounts/throttling.py                            15      0   100%
+apps/accounts/tokens.py                                58      2    97%   122, 129
+apps/advisor/api/serializers.py                        28      0   100%
+apps/advisor/api/urls.py                                3      0   100%
+apps/advisor/api/views.py                              98      1    99%   35
+apps/advisor/apps.py                                    4      0   100%
+apps/advisor/engine.py                                136      1    99%   321
+apps/advisor/models.py                                 45      5    89%   77, 80, 88, 92-93
+apps/advisor/presenters.py                             15      0   100%
+apps/advisor/scenarios.py                             133      0   100%
+apps/advisor/services/analysis.py                      73      4    95%   130-135, 151-152
+apps/advisor/services/recommendations.py              151      8    95%   55, 101-102, 175, 178, 220-221, 255
+apps/advisor/services/scenario.py                      33      0   100%
+apps/advisor/tasks.py                                  18      0   100%
+apps/agent/api/serializers.py                          54      0   100%
+apps/agent/api/stream.py                               55      0   100%
+apps/agent/api/urls.py                                  3      0   100%
+apps/agent/api/views.py                               184      5    97%   43, 55, 69, 93-94
+apps/agent/apps.py                                      4      0   100%
+apps/agent/budgets.py                                  30      0   100%
+apps/agent/errors.py                                    6      0   100%
+apps/agent/llm/anthropic_client.py                     83      0   100%
+apps/agent/llm/base.py                                 48      0   100%
+apps/agent/llm/factory.py                              11      0   100%
+apps/agent/llm/fake.py                                 29      0   100%
+apps/agent/models.py                                   29      0   100%
+apps/agent/orchestrator.py                            291     20    93%   91-92, 102, 136, 139-140, 171, 176, 357, 476-477, 490-505, 554-557, 560-564
+apps/agent/planner.py                                  49      2    96%   58, 76
+apps/agent/policy.py                                   36      0   100%
+apps/agent/recovery.py                                 45      1    98%   115
+apps/agent/services/executor.py                        63      7    89%   62-65, 111-113
+apps/agent/services/lifecycle.py                       79      3    96%   63, 69, 101
+apps/agent/services/permissions.py                     26      1    96%   29
+apps/agent/state_machine.py                            32      0   100%
+apps/agent/tasks.py                                    21      0   100%
+apps/agent/tools/advisor_tools.py                      68      4    94%   69-70, 115-116
+apps/agent/tools/base.py                               56      0   100%
+apps/agent/tools/calendar_tools.py                    178     32    82%   33, 40, 65-66, 109, 124, 126, 129, 141-144, 148-152, 186, 196-197, 199, 210, 216, 218-224, 247-248, 250
+apps/agent/tools/dashboard_tools.py                    27      4    85%   34-35, 40, 48
+apps/agent/tools/finance_tools.py                      69      9    87%   35-40, 109, 116-117, 136-137
+apps/agent/tools/mail_tools.py                         50      6    88%   36-37, 51, 53, 87, 91
+apps/agent/tools/registry.py                           46      3    93%   50, 52, 85
+apps/agent/tools/social_tools.py                       48      5    90%   54, 87, 89, 92-93
+apps/agent/untrusted.py                                24      0   100%
+apps/approvals/apps.py                                  4      0   100%
+apps/approvals/errors.py                               13      0   100%
+apps/approvals/hashing.py                              12      0   100%
+apps/approvals/models.py                               31      0   100%
+apps/approvals/services.py                            111      6    95%   121, 123, 147, 172-180
+apps/audit/apps.py                                      4      0   100%
+apps/audit/models.py                                   39      1    97%   68
+apps/audit/recorder.py                                 34      0   100%
+apps/common/apps.py                                     7      0   100%
+apps/common/datastamp.py                               26      0   100%
+apps/common/errors.py                                 107      1    99%   114
+apps/common/fields.py                                   9      0   100%
+apps/common/health/urls.py                              3      0   100%
+apps/common/health/views.py                            52      0   100%
+apps/common/http.py                                    22      0   100%
+apps/common/idempotency.py                             85      1    99%   151
+apps/common/logconfig.py                               36      0   100%
+apps/common/management/commands/ops_report.py          23      4    83%   24, 39-41
+apps/common/middleware.py                              32      0   100%
+apps/common/models.py                                  45      1    98%   96
+apps/common/money.py                                  119      0   100%
+apps/common/ops.py                                     63      0   100%
+apps/common/pagination.py                              28      0   100%
+apps/common/permissions.py                             17      1    94%   24
+apps/common/secretbox.py                               65      0   100%
+apps/common/tasks.py                                    8      2    75%   13-15
+apps/common/timezones.py                                4      0   100%
+apps/conversations/apps.py                              4      0   100%
+apps/conversations/models.py                           32      1    97%   35
+apps/dashboard/api/urls.py                              3      0   100%
+apps/dashboard/api/views.py                            85      1    99%   36
+apps/dashboard/apps.py                                  9      0   100%
+apps/dashboard/cache.py                                30      2    93%   54-55
+apps/dashboard/ranges.py                               65      0   100%
+apps/dashboard/selectors/_collection.py                21      0   100%
+apps/dashboard/selectors/activity.py                   19      0   100%
+apps/dashboard/selectors/calls.py                      29      0   100%
+apps/dashboard/selectors/email.py                      19      0   100%
+apps/dashboard/selectors/messages.py                   27      0   100%
+apps/dashboard/selectors/spending.py                   34      0   100%
+apps/dashboard/services/summary.py                     33      2    94%   48, 57
+apps/dashboard/signals.py                              19      0   100%
+apps/devices/api/serializers.py                        22      0   100%
+apps/devices/api/urls.py                                3      0   100%
+apps/devices/api/views.py                              75      2    97%   99-101
+apps/devices/apps.py                                    4      0   100%
+apps/devices/models.py                                 40      1    98%   52
+apps/devices/services/push.py                          33      0   100%
+apps/devices/services/sessions.py                      30      0   100%
+apps/events/api/urls.py                                 3      0   100%
+apps/events/api/views.py                               36      0   100%
+apps/events/apps.py                                     4      0   100%
+apps/events/models.py                                  33      0   100%
+apps/events/reconcile.py                               30      0   100%
+apps/events/rules.py                                   57      5    91%   108, 120, 126, 132, 143
+apps/events/services/calendar_reminders.py             20      0   100%
+apps/events/services/ingest.py                         52      0   100%
+apps/events/tasks.py                                   26      5    81%   30, 36-39
+apps/events/webhooks.py                                41      0   100%
+apps/finance/api/serializers.py                       175      9    95%   40, 261-264, 298-301
+apps/finance/api/urls.py                                3      0   100%
+apps/finance/api/views.py                             300      2    99%   138, 142
+apps/finance/apps.py                                    4      0   100%
+apps/finance/calculators/anomalies.py                 114      1    99%   152
+apps/finance/calculators/breakdown.py                  81      0   100%
+apps/finance/calculators/budgets.py                    74      0   100%
+apps/finance/calculators/cashflow.py                  100      0   100%
+apps/finance/calculators/recurring.py                 132      4    97%   109, 111, 122, 129
+apps/finance/categorization.py                         33      0   100%
+apps/finance/domain.py                                 34      0   100%
+apps/finance/errors.py                                 12      0   100%
+apps/finance/fingerprint.py                            16      0   100%
+apps/finance/importers/csv_importer.py                203      2    99%   265-266
+apps/finance/models.py                                154      4    97%   90, 108, 127, 292
+apps/finance/reports.py                                60      0   100%
+apps/finance/selectors/transactions.py                 28      1    96%   36
+apps/finance/services/accounts.py                      69      5    93%   32, 84-85, 87-88
+apps/finance/services/budgets.py                       70      7    90%   35-37, 45, 47, 70, 118
+apps/finance/services/imports.py                       84      0   100%
+apps/finance/services/lookups.py                       12      0   100%
+apps/finance/services/records.py                       20      0   100%
+apps/finance/services/reporting.py                     19      0   100%
+apps/finance/services/taxonomy.py                     103     11    89%   30, 72-73, 75-76, 82, 84, 95-96, 111, 113
+apps/finance/services/transactions.py                  94      6    94%   51, 57, 63, 178, 183-184
+apps/integrations/api/serializers.py                   14      0   100%
+apps/integrations/api/urls.py                           3      0   100%
+apps/integrations/api/views.py                         91      1    99%   38
+apps/integrations/apps.py                               4      0   100%
+apps/integrations/models.py                            53      0   100%
+apps/integrations/providers/base.py                    85      0   100%
+apps/integrations/providers/fake.py                   180      6    97%   151, 294, 312, 314, 333, 335
+apps/integrations/providers/google/calendar.py        109     82    25%   40, 44-56, 60-64, 68-74, 94-97, 101-113, 117, 122, 132, 137-141, 146-159, 162-170, 173-182, 187-198, 201-210
+apps/integrations/providers/google/gmail.py            89     63    29%   29, 34, 37, 40-44, 49-54, 57-74, 88-108, 117-127, 132-143
+apps/integrations/providers/google/http.py             83     64    23%   47, 54, 58-60, 75-107, 111-118, 122-141
+apps/integrations/providers/google/oauth.py            38     15    61%   27, 33-47, 50-63, 71, 81, 84
+apps/integrations/providers/registry.py                24      6    75%   18-19, 25-26, 32-33
+apps/integrations/services/credentials.py              68      0   100%
+apps/integrations/services/dispatch.py                  8      0   100%
+apps/integrations/services/errors.py                   25      0   100%
+apps/integrations/services/oauth.py                   113      3    97%   53, 98, 137
+apps/integrations/services/syncing.py                  41      2    95%   70-73
+apps/mailbox/api/serializers.py                        15      2    87%   34-35
+apps/mailbox/api/urls.py                                3      0   100%
+apps/mailbox/api/views.py                              32      1    97%   40
+apps/mailbox/apps.py                                    4      0   100%
+apps/mailbox/classify.py                               42      0   100%
+apps/mailbox/hashing.py                                14      1    93%   20
+apps/mailbox/models.py                                 22      0   100%
+apps/mailbox/sync.py                                  134      5    96%   77, 144, 157-158, 179
+apps/mailbox/tasks.py                                  20      0   100%
+apps/notifications/api/serializers.py                  38      0   100%
+apps/notifications/api/urls.py                          3      0   100%
+apps/notifications/api/views.py                        80      1    99%   32
+apps/notifications/apps.py                              4      0   100%
+apps/notifications/models.py                           67      0   100%
+apps/notifications/planner.py                          32      0   100%
+apps/notifications/providers/__init__.py                7      0   100%
+apps/notifications/providers/apns.py                    6      0   100%
+apps/notifications/providers/base.py                   19      0   100%
+apps/notifications/providers/fake.py                   17      0   100%
+apps/notifications/providers/fcm.py                    64     40    38%   37-48, 59-66, 69-102, 105-127, 131
+apps/notifications/quiet_hours.py                      20      1    95%   26
+apps/notifications/services/delivery.py               101      2    98%   134-135
+apps/notifications/services/planning.py                77      4    95%   31-32, 146, 154
+apps/notifications/tasks.py                            28      0   100%
+apps/phonelog/api/serializers.py                       87      0   100%
+apps/phonelog/api/urls.py                               3      0   100%
+apps/phonelog/api/views.py                            135      3    98%   45, 52, 87
+apps/phonelog/apps.py                                   6      0   100%
+apps/phonelog/errors.py                                13      0   100%
+apps/phonelog/models.py                                73      0   100%
+apps/phonelog/parsers/allowlist.py                     10      0   100%
+apps/phonelog/parsers/mpesa.py                        124      7    94%   185, 188, 191, 204, 223, 247-248
+apps/phonelog/retention.py                             42      0   100%
+apps/phonelog/services/collection.py                   40      0   100%
+apps/phonelog/services/financial_sms.py               152      9    94%   136-138, 189, 259-260, 324-327
+apps/phonelog/services/hashing.py                      32      0   100%
+apps/phonelog/services/ingest.py                       42      0   100%
+apps/phonelog/tasks.py                                  5      0   100%
+apps/scheduling/api/serializers.py                     23      0   100%
+apps/scheduling/api/urls.py                             3      0   100%
+apps/scheduling/api/views.py                           65      2    97%   28, 37
+apps/scheduling/apps.py                                 4      0   100%
+apps/scheduling/conflicts.py                           51      0   100%
+apps/scheduling/errors.py                               8      0   100%
+apps/scheduling/models.py                              30      0   100%
+apps/scheduling/selectors/events.py                    74      3    96%   41, 43, 90
+apps/scheduling/services/events.py                    128     15    88%   73-74, 95-96, 98, 180-181, 193, 197-198, 200, 229-230, 232, 236
+apps/scheduling/store.py                               52      5    90%   26, 88-89, 97-98
+apps/scheduling/sync.py                                75      2    97%   81, 120
+apps/scheduling/tasks.py                               20      6    70%   22, 27-38
+apps/social/api/serializers.py                         33      0   100%
+apps/social/api/urls.py                                 3      0   100%
+apps/social/api/views.py                              191      2    99%   45, 256
+apps/social/apps.py                                     4      0   100%
+apps/social/errors.py                                  48      0   100%
+apps/social/models.py                                  83      0   100%
+apps/social/providers/base.py                          39      0   100%
+apps/social/providers/facebook.py                     183      3    98%   60, 182, 193
+apps/social/providers/fake.py                          50      0   100%
+apps/social/providers/registry.py                      10      2    80%   14-15
+apps/social/services/accounts.py                      139      4    97%   64-65, 90, 113
+apps/social/services/content.py                        35      0   100%
+apps/social/services/metrics.py                        61      0   100%
+apps/social/services/posts.py                         280     11    96%   76, 230, 260, 263, 300, 334, 400, 403, 410-411, 443
+apps/social/tasks.py                                   16      3    81%   19, 24, 29
+apps/workflows/apps.py                                  4      0   100%
+apps/workflows/errors.py                                4      0   100%
+apps/workflows/models.py                               67      0   100%
+apps/workflows/services.py                             68      0   100%
+config/__init__.py                                      2      0   100%
+config/celery.py                                        6      0   100%
+config/env.py                                          37      0   100%
+config/settings/base.py                               112      0   100%
+config/settings/dev.py                                  6      6     0%   3-11
+config/settings/prod.py                                26     26     0%   3-48
+config/settings/test.py                                12      0   100%
+config/urls.py                                          7      0   100%
+---------------------------------------------------------------------------------
+TOTAL                                               11806    630    95%
+
+144 empty files skipped.
+======================= 1795 passed in 162.74s (0:02:42) =======================
+cd backend && ../.venv/bin/bandit -q -r apps config -c pyproject.toml
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: label is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: credential is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: label is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: credential is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: public is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: endpoint is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: URL is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: secret is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: empty is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: initial is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: value is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: credential is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: pagination is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: cursor is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: credential is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: public is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: URL is not a test name or id, ignoring
+[tester]	WARNING	nosec encountered (B105), but no failed test on file apps/notifications/providers/fcm.py:33
+[tester]	WARNING	nosec encountered (B105), but no failed test on file apps/notifications/providers/fcm.py:33
+[manager]	WARNING	Test in comment: empty is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: marker is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: meaning is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: no is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: token is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: stored is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: not is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: credential is not a test name or id, ignoring
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:128
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:129
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:130
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:135
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:136
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:137
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:139
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:140
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:141
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:151
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:128
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:139
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:140
+[tester]	WARNING	nosec encountered (B105), but no failed test on file config/settings/base.py:151
+cd backend && ../.venv/bin/pip-audit -r requirements/dev.txt --no-deps --disable-pip
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
